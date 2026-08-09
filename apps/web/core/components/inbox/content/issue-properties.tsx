@@ -52,9 +52,12 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
   const { currentProjectDetails } = useProject();
   const { allowPermissions } = useUserPermissions();
 
-  // Writing a property value needs MEMBER, while this panel's own `isEditable` also lets
-  // the item's creator through -- and a creator can be a GUEST. Requiring both keeps the
-  // fields read-only for someone whose save the API would refuse.
+  // The custom properties govern their own editability rather than following the panel's
+  // `isEditable` (project ADMIN or the item's creator). A triager is typically a MEMBER who
+  // did not file the item, and attributing someone else's item is the point of intake; the
+  // rest of the panel stays as it was. This matches what the property value endpoint
+  // accepts, so it also keeps the fields read-only for a GUEST creator, whose save the API
+  // would refuse.
   const canSetPropertyValues = allowPermissions(
     [EUserPermissions.ADMIN, EUserPermissions.MEMBER],
     EUserPermissionsLevel.PROJECT,
@@ -207,7 +210,7 @@ export const InboxIssueContentProperties = observer(function InboxIssueContentPr
                 workItemTypeId={issue.type_id ?? null}
                 projectId={projectId}
                 workspaceSlug={workspaceSlug}
-                isEditable={isEditable && canSetPropertyValues}
+                isEditable={canSetPropertyValues}
               />
             )}
 

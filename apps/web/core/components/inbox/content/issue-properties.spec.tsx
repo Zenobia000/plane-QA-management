@@ -81,8 +81,8 @@ describe("InboxIssueContentProperties custom properties", () => {
     expect(additionalProperties).toHaveBeenCalledWith(expect.objectContaining({ workItemTypeId: null }));
   });
 
-  // SCN-IA-11. This panel's isEditable also admits the item's creator, and a creator can
-  // be a GUEST -- who may file an intake item but may not write a property value.
+  // SCN-IA-11. A GUEST may file an intake item, which makes them its creator and gets them
+  // past this panel's own isEditable -- but the property value endpoint still refuses them.
   it("is read-only for someone who may edit the item but not write property values", () => {
     allowPermissions.mockReturnValue(false);
     renderPanel(true);
@@ -90,10 +90,13 @@ describe("InboxIssueContentProperties custom properties", () => {
     expect(additionalProperties).toHaveBeenCalledWith(expect.objectContaining({ isEditable: false }));
   });
 
-  it("is read-only when the panel itself is read-only", () => {
+  // SCN-IA-12. The triager is typically a MEMBER who did not file the item, so the rest of
+  // the panel is read-only to them. The custom properties are not: attributing someone
+  // else's intake item is the whole point of journey 2.
+  it("is editable for a member the rest of the panel is read-only to", () => {
     renderPanel(false);
 
-    expect(additionalProperties).toHaveBeenCalledWith(expect.objectContaining({ isEditable: false }));
+    expect(additionalProperties).toHaveBeenCalledWith(expect.objectContaining({ isEditable: true }));
   });
 
   it("is editable for a member with edit rights on the item", () => {

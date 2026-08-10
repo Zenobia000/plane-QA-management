@@ -380,58 +380,57 @@ class Command(BaseCommand):
         offsite removes a day from the plan and a release date does not, and a demo where
         every event consumes capacity leaves that column looking like decoration.
 
-        Keyed on title so a rerun adopts what it wrote last time. Without that the second
-        run silently doubles the board -- events carry no natural key, and a wallchart
-        showing the same offsite twice is a bug a reader blames on the product.
+        Adopted **one title at a time**, because the three do not survive together. Only the
+        release date carries a project, so `seed_testing_demo --force` cascades that one row
+        away and leaves the other two standing. An all-or-nothing check reads two of three
+        as "nothing seeded", rebuilds the set, and ends up with the survivors twice -- which
+        is exactly what a reseed of the demo project produced.
         """
         monday = self._next_monday()
+
+        specs = (
+            {
+                "title": EVENT_TITLES[0],
+                "description": "兩天,全員參加,不排交付工作。",
+                "start_date": monday + timedelta(days=21),
+                "end_date": monday + timedelta(days=22),
+                "colour": "#7C3AED",
+                "consumes_capacity": True,
+                "audience": EventAudience.ALL_MEMBERS,
+            },
+            {
+                # The only one tied to a project, which is why it is also the only one a
+                # project reseed takes with it.
+                "title": EVENT_TITLES[1],
+                "project": project,
+                "description": "沒有人因此請假,但每個人都需要知道。",
+                "start_date": monday + timedelta(days=11),
+                "end_date": monday + timedelta(days=11),
+                "colour": "#EA580C",
+                "consumes_capacity": False,
+                "audience": EventAudience.ALL_MEMBERS,
+            },
+            {
+                "title": EVENT_TITLES[2],
+                "description": "只有前端兩位參加,其餘照常。",
+                "start_date": monday + timedelta(days=4),
+                "end_date": monday + timedelta(days=4),
+                "colour": "#2563EB",
+                "consumes_capacity": True,
+                "audience": EventAudience.SELECTED_MEMBERS,
+            },
+        )
 
         existing = {
             event.title: event for event in TeamEvent.objects.filter(workspace=workspace, title__in=EVENT_TITLES)
         }
-        if len(existing) == len(EVENT_TITLES):
-            training = existing[EVENT_TITLES[2]]
-            for key in ("mengchieh", "yenting"):
-                TeamEventAttendee.objects.get_or_create(event=training, workspace=workspace, member=members[key])
-            return list(existing.values())
+        events = [existing.get(spec["title"]) or create_team_event(workspace=workspace, **spec) for spec in specs]
 
-        offsite = create_team_event(
-            workspace=workspace,
-            title=EVENT_TITLES[0],
-            description="兩天,全員參加,不排交付工作。",
-            start_date=monday + timedelta(days=21),
-            end_date=monday + timedelta(days=22),
-            colour="#7C3AED",
-            consumes_capacity=True,
-            audience=EventAudience.ALL_MEMBERS,
-        )
-
-        release = create_team_event(
-            workspace=workspace,
-            project=project,
-            title=EVENT_TITLES[1],
-            description="沒有人因此請假,但每個人都需要知道。",
-            start_date=monday + timedelta(days=11),
-            end_date=monday + timedelta(days=11),
-            colour="#EA580C",
-            consumes_capacity=False,
-            audience=EventAudience.ALL_MEMBERS,
-        )
-
-        training = create_team_event(
-            workspace=workspace,
-            title=EVENT_TITLES[2],
-            description="只有前端兩位參加,其餘照常。",
-            start_date=monday + timedelta(days=4),
-            end_date=monday + timedelta(days=4),
-            colour="#2563EB",
-            consumes_capacity=True,
-            audience=EventAudience.SELECTED_MEMBERS,
-        )
+        training = events[2]
         for key in ("mengchieh", "yenting"):
             TeamEventAttendee.objects.get_or_create(event=training, workspace=workspace, member=members[key])
 
-        return [offsite, release, training]
+        return events
 
     def _next_monday(self):
         """Anchor everything to a weekday ahead of today.

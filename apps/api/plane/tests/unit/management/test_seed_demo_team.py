@@ -152,3 +152,20 @@ class TestSeededTeam:
         call_command("seed_demo_team", workspace=workspace.slug, project="DEMO", stdout=StringIO())
 
         assert counts() == before
+
+    def test_rerunning_after_a_project_reseed_does_not_duplicate_the_survivors(self, team, workspace):
+        """The three events do not survive `seed_testing_demo --force` together.
+
+        Only the release date carries a project, so that row cascades away with the project
+        and the other two stand. Adopting all-or-nothing reads two of three as nothing
+        seeded and rebuilds the set, leaving the survivors twice -- which is what a real
+        reseed produced: five events where the command reports three.
+        """
+        TeamEvent.objects.filter(workspace=workspace, project__isnull=False).delete()
+        assert TeamEvent.objects.filter(workspace=workspace).count() == 2
+
+        call_command("seed_demo_team", workspace=workspace.slug, project="DEMO", stdout=StringIO())
+
+        events = TeamEvent.objects.filter(workspace=workspace)
+        assert events.count() == 3
+        assert events.values("title").distinct().count() == 3

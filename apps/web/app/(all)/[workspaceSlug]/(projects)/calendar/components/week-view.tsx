@@ -9,7 +9,7 @@ import { observer } from "mobx-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useParams } from "react-router";
 import { useTranslation } from "@plane/i18n";
-import type { TAvailabilityWindow, TMemberSchedule } from "@plane/types";
+import type { TAvailabilityWindow, TMemberSchedule, TOffDay } from "@plane/types";
 import { useAvailability } from "@/hooks/store/use-availability";
 import { useMember } from "@/hooks/store/use-member";
 import type { TBarPosition } from "../helpers";
@@ -24,6 +24,8 @@ type RowProps = {
   entry: Pick<TMemberSchedule, "working" | "core">;
   dayStart: Date;
   emphasis?: boolean;
+  /** Why this member has no window today, when they have none. */
+  off?: TOffDay;
 };
 
 /** Keeps each bar tied to the window it came from, so rows key on data rather than index. */
@@ -32,8 +34,34 @@ const placed = (windows: TAvailabilityWindow[], dayStart: Date) =>
     .map((window) => ({ window, position: barPosition(window, dayStart) }))
     .filter((entry): entry is { window: TAvailabilityWindow; position: TBarPosition } => entry.position !== null);
 
-const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis }: RowProps) => {
+/**
+ * What an empty row says, and whether it asks for anything.
+ *
+ * Only `undeclared` is a call to action, so only `undeclared` gets a prompt. A weekend and a
+ * public holiday are facts about the calendar, and approved leave is a fact somebody already
+ * filed -- telling any of those three to "set your hours" is the same mistake as calling
+ * them undeclared, one step further on.
+ */
+const OffDayNote = ({ off }: { off: TOffDay }) => {
   const { t } = useTranslation();
+  const text =
+    off.reason === "holiday" && off.label
+      ? t("team_calendar.schedule.off.holiday_named", { name: off.label })
+      : t(`team_calendar.schedule.off.${off.reason}`);
+
+  return (
+    <span className="absolute inset-0 flex items-center gap-1.5 pl-2 text-11 text-tertiary">
+      {text}
+      {off.reason === "undeclared" && (
+        <a href="/settings/profile/" className="text-accent-primary underline-offset-2 hover:underline">
+          {t("team_calendar.schedule.off.set_hours")}
+        </a>
+      )}
+    </span>
+  );
+};
+
+const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off }: RowProps) => {
   const working = placed(entry.working, dayStart);
   const core = placed(entry.core, dayStart);
 
@@ -44,11 +72,7 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis }: RowProps) =
         {sublabel && <div className="truncate text-11 text-tertiary">{sublabel}</div>}
       </div>
       <div className="relative h-5 flex-1 rounded bg-surface-2">
-        {working.length === 0 && (
-          <span className="absolute inset-0 flex items-center pl-2 text-11 text-tertiary">
-            {t("team_calendar.schedule.not_declared")}
-          </span>
-        )}
+        {working.length === 0 && off && <OffDayNote off={off} />}
         {working.map(({ window, position }) => (
           <div
             key={`w-${window.start}`}
@@ -106,6 +130,14 @@ export const WeekView = observer(function WeekView() {
         ...entry,
         working: entry.working.filter((w) => barPosition(w, dayStart)),
         core: entry.core.filter((w) => barPosition(w, dayStart)),
+        // `off` is keyed by the member's own date, and the axis is the viewer's day, so the
+        // two only coincide when both are in the same zone. Reading the member's date at the
+        // viewer's midday picks whichever of their two overlapping dates covers most of the
+        // row -- the same day the bars would have been drawn from.
+        off: entry.off?.find(
+          (candidate) =>
+            candidate.date === dateInZone(new Date(dayStart.getTime() + 12 * 60 * 60 * 1000), entry.timezone)
+        ),
       })),
     [members, dayStart]
   );
@@ -198,6 +230,7 @@ export const WeekView = observer(function WeekView() {
                 }
                 entry={entry}
                 dayStart={dayStart}
+                off={entry.off}
               />
             );
           })

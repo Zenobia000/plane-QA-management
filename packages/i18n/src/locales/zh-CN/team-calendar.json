@@ -27,7 +27,14 @@
       "previous_week": "Previous week",
       "next_week": "Next week",
       "pick_day": "Pick a day",
-      "not_declared": "No hours declared"
+      "off": {
+        "non_working_day": "休息日 — 非工作日",
+        "holiday": "休息日 — 法定节假日",
+        "holiday_named": "休息日 — {{name}}",
+        "away": "请假中",
+        "undeclared": "尚未声明工时",
+        "set_hours": "设置你的工时"
+      }
     },
     "slot_finder": {
       "title": "Find a time everyone is free",

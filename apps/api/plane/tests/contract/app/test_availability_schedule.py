@@ -289,3 +289,109 @@ class TestWorkProfile:
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["declared"] is False
+
+
+@pytest.mark.contract
+@pytest.mark.django_db
+class TestOffDayReasons:
+    """Why an empty row is empty.
+
+    The week view printed "No hours declared" whenever a member's working list was empty for
+    the selected day, and `member_schedule` empties it for four unrelated reasons. Three of
+    them are not an omission by the member: a Saturday, a public holiday, and a day of
+    approved leave all read as if the person had ignored onboarding. Opened on a weekend the
+    message libelled every member at once, which is the version that made the whole tab look
+    broken rather than merely imprecise.
+    """
+
+    def days_for(self, client, workspace, member, start=MONDAY, end="2026-08-09"):
+        body = client.get(schedule_url(workspace), {"from": start, "to": end}).json()
+        entry = next(row for row in body["members"] if row["member_id"] == str(member.id))
+        return {off["date"]: off for off in entry["off"]}
+
+    def test_a_weekend_is_a_non_working_day_not_an_omission(
+        self, session_client, workspace, create_user, taipei
+    ):
+        declare(workspace, create_user, taipei)
+
+        off = self.days_for(session_client, workspace, create_user)
+
+        # 2026-08-08 is a Saturday, 08-09 a Sunday, on a Mon-Fri calendar.
+        assert off["2026-08-08"]["reason"] == "non_working_day"
+        assert off["2026-08-09"]["reason"] == "non_working_day"
+        assert "2026-08-03" not in off  # Monday is worked, so it carries a window instead.
+
+    def test_a_holiday_is_named(self, session_client, workspace, create_user, taipei):
+        from plane.db.models import CalendarDay, CalendarDayKind
+
+        declare(workspace, create_user, taipei)
+        CalendarDay.objects.create(
+            workspace=workspace,
+            calendar=taipei,
+            date="2026-08-05",
+            name="Founders Day",
+            kind=CalendarDayKind.HOLIDAY,
+        )
+
+        off = self.days_for(session_client, workspace, create_user)
+
+        assert off["2026-08-05"]["reason"] == "holiday"
+        # The name is the point: "Off -- Founders Day" is a different sentence from "Off".
+        assert off["2026-08-05"]["label"] == "Founders Day"
+
+    def test_a_full_day_of_approved_leave_reads_as_away(
+        self, session_client, workspace, create_user, taipei
+    ):
+        from plane.db.models import LeaveStatus, LeaveType, MemberLeave
+
+        declare(workspace, create_user, taipei)
+        MemberLeave.objects.create(
+            workspace=workspace,
+            member=create_user,
+            leave_type=LeaveType.objects.create(workspace=workspace, name="Annual"),
+            start_date="2026-08-04",
+            end_date="2026-08-04",
+            status=LeaveStatus.APPROVED,
+        )
+
+        off = self.days_for(session_client, workspace, create_user)
+
+        assert off["2026-08-04"]["reason"] == "away"
+
+    def test_only_a_member_who_never_declared_reads_as_undeclared(
+        self, session_client, workspace, create_user, taipei
+    ):
+        """The one case the original message was actually right about."""
+        off = self.days_for(session_client, workspace, create_user)
+
+        assert {entry["reason"] for entry in off.values()} == {"undeclared"}
+        assert len(off) == 7  # Every date in range, since nothing at all was declared.
+
+    def test_every_empty_date_carries_a_reason(self, session_client, workspace, create_user, taipei):
+        """Total by construction, so the client has no fifth case to infer.
+
+        A date is either in `working` or in `off`. If that ever stops holding, the week view
+        goes back to guessing, which is the bug this replaced.
+        """
+        from plane.db.models import CalendarDay, CalendarDayKind
+
+        declare(workspace, create_user, taipei)
+        CalendarDay.objects.create(
+            workspace=workspace,
+            calendar=taipei,
+            date="2026-08-06",
+            name="Founders Day",
+            kind=CalendarDayKind.HOLIDAY,
+        )
+
+        body = session_client.get(
+            schedule_url(workspace), {"from": MONDAY, "to": "2026-08-09"}
+        ).json()
+        entry = next(row for row in body["members"] if row["member_id"] == str(create_user.id))
+
+        worked = {window["start"][:10] for window in entry["working"]}
+        empty = {off["date"] for off in entry["off"]}
+        every_date = {f"2026-08-0{day}" for day in range(3, 10)}
+
+        assert worked | empty == every_date
+        assert worked & empty == set()

@@ -27,7 +27,14 @@
       "previous_week": "上一週",
       "next_week": "下一週",
       "pick_day": "選擇日期",
-      "not_declared": "尚未設定時段"
+      "off": {
+        "non_working_day": "休假日 — 非工作日",
+        "holiday": "休假日 — 國定假日",
+        "holiday_named": "休假日 — {{name}}",
+        "away": "請假中",
+        "undeclared": "尚未宣告工時",
+        "set_hours": "設定你的工時"
+      }
     },
     "slot_finder": {
       "title": "找出大家都有空的時間",

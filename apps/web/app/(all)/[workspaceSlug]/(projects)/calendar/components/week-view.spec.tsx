@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it, vi } from "vitest";
-import type { TAvailabilityCapabilities, TMemberSchedule } from "@plane/types";
+import type { TAvailabilityCapabilities, TMemberSchedule, TOffDay } from "@plane/types";
 
 const { useAvailabilityMock, useMemberMock } = vi.hoisted(() => ({
   useAvailabilityMock: vi.fn(),
@@ -11,6 +11,7 @@ const { useAvailabilityMock, useMemberMock } = vi.hoisted(() => ({
 vi.mock("@/hooks/store/use-availability", () => ({ useAvailability: useAvailabilityMock }));
 vi.mock("@/hooks/store/use-member", () => ({ useMember: useMemberMock }));
 
+import { browserZone, dateInZone, startOfDayInZone } from "../helpers";
 import { WeekView } from "./week-view";
 
 const capability = (overlap: boolean): TAvailabilityCapabilities => ({
@@ -19,15 +20,42 @@ const capability = (overlap: boolean): TAvailabilityCapabilities => ({
   capabilities: { schedule: true, overlap, leave: false, allocation: false, capacity: false },
 });
 
-/** 2026-08-03 is a Monday. Taipei 09:00-18:00 is 01:00-10:00 UTC. */
+/**
+ * The view always opens on today in the viewer's own zone, so fixtures are built from that
+ * column rather than pinned to a date. A hardcoded 2026-08-03 lines up only during the week
+ * that contains it and silently draws nothing for the other fifty-one -- which is why the
+ * core-hours assertion below counts positioned elements instead of naming a time.
+ */
+const HOUR_MS = 60 * 60 * 1000;
+const viewerDayStart = () => {
+  const zone = browserZone();
+  return startOfDayInZone(dateInZone(new Date(), zone), zone);
+};
+
+/** An absolute instant `hours` into the column currently on screen. */
+const inRenderedDay = (hours: number) => new Date(viewerDayStart().getTime() + hours * HOUR_MS).toISOString();
+
 const taipei: TMemberSchedule = {
   member_id: "ana",
   timezone: "Asia/Taipei",
   calendar_id: "cal-tw",
   hours_per_day: 8,
-  working: [{ start: "2026-08-03T01:00:00+00:00", end: "2026-08-03T10:00:00+00:00", minutes: 540 }],
-  core: [{ start: "2026-08-03T06:00:00+00:00", end: "2026-08-03T09:00:00+00:00", minutes: 180 }],
+  working: [{ start: inRenderedDay(1), end: inRenderedDay(10), minutes: 540 }],
+  core: [{ start: inRenderedDay(6), end: inRenderedDay(9), minutes: 180 }],
+  off: [],
 };
+
+/**
+ * The member-local date the rendered column maps to.
+ *
+ * `off` is keyed by the member's own date and the axis is the viewer's, so for a member in
+ * another zone the two are frequently different dates -- reading the member's date at the
+ * viewer's midday is how the view picks the row, and a fixture that ignored that would only
+ * pass in a single timezone.
+ */
+const offToday = (zone: string, reason: TOffDay["reason"], label = ""): TOffDay[] => [
+  { date: dateInZone(new Date(viewerDayStart().getTime() + 12 * HOUR_MS), zone), reason, label },
+];
 
 const undeclared: TMemberSchedule = {
   member_id: "bob",
@@ -36,6 +64,7 @@ const undeclared: TMemberSchedule = {
   hours_per_day: 0,
   working: [],
   core: [],
+  off: offToday("Europe/Berlin", "undeclared"),
 };
 
 const render = (members: TMemberSchedule[], overlap = false) => {
@@ -74,7 +103,54 @@ describe("WeekView", () => {
   it("says so when a member has declared no hours", () => {
     const markup = render([undeclared]);
 
-    expect(markup).toContain("team_calendar.schedule.not_declared");
+    expect(markup).toContain("team_calendar.schedule.off.undeclared");
+  });
+
+  describe("an empty row says why it is empty", () => {
+    // The regression: every empty row read "No hours declared", but the server empties
+    // `working` for four reasons and only one of them is the member's omission. On a
+    // Saturday that message described the whole team as having ignored onboarding.
+    const withOff = (off: TOffDay[]): TMemberSchedule => ({ ...undeclared, off });
+
+    it("distinguishes a non-working day from an omission", () => {
+      const markup = render([withOff(offToday("Europe/Berlin", "non_working_day"))]);
+
+      expect(markup).toContain("team_calendar.schedule.off.non_working_day");
+      expect(markup).not.toContain("team_calendar.schedule.off.undeclared");
+    });
+
+    it("names the holiday when the calendar named it", () => {
+      const markup = render([withOff(offToday("Europe/Berlin", "holiday", "Founders Day"))]);
+
+      expect(markup).toContain("team_calendar.schedule.off.holiday_named");
+    });
+
+    it("falls back to the generic holiday string when the row has no name", () => {
+      const markup = render([withOff(offToday("Europe/Berlin", "holiday"))]);
+
+      expect(markup).toContain("team_calendar.schedule.off.holiday");
+      expect(markup).not.toContain("team_calendar.schedule.off.holiday_named");
+    });
+
+    it("reads approved leave as away", () => {
+      const markup = render([withOff(offToday("Europe/Berlin", "away"))]);
+
+      expect(markup).toContain("team_calendar.schedule.off.away");
+    });
+
+    it("prompts for hours only where hours are actually missing", () => {
+      // A weekend is not a to-do. Offering "set your hours" on one is the same mistake as
+      // calling it undeclared, one step further on.
+      expect(render([withOff(offToday("Europe/Berlin", "undeclared"))])).toContain(
+        "team_calendar.schedule.off.set_hours"
+      );
+      expect(render([withOff(offToday("Europe/Berlin", "non_working_day"))])).not.toContain(
+        "team_calendar.schedule.off.set_hours"
+      );
+      expect(render([withOff(offToday("Europe/Berlin", "away"))])).not.toContain(
+        "team_calendar.schedule.off.set_hours"
+      );
+    });
   });
 
   it("offers the member's own zone in the viewer picker", () => {

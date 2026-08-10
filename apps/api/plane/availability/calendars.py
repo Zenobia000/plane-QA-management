@@ -9,6 +9,7 @@ serializer. Four callers need this answer -- the app tree, `/api/v1`, the MCP se
 the CLI -- which is why it is a service layer rather than logic in a view.
 """
 
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 from plane.db.models import CalendarDayKind, WorkCalendar
@@ -50,11 +51,28 @@ def resolve_timezone(profile, calendar, user=None):
     return getattr(user, "user_timezone", None) or FALLBACK_TIMEZONE
 
 
+@dataclass(frozen=True)
+class DayOverride:
+    """Why a date does not follow its weekday rule, and what it is called.
+
+    The name is carried because the schedule has to tell somebody *why* they are looking at
+    an empty row, and "Off -- Lunar New Year" is a different sentence from "Off -- weekend".
+    Returning only the kind was lossy in a way that could not be recovered downstream without
+    a second query for rows already in hand.
+    """
+
+    kind: str
+    name: str = ""
+
+
 def calendar_overrides(calendar, start, end):
-    """`{date: kind}` for the dates in range that override their weekday rule."""
+    """`{date: DayOverride}` for the dates in range that override their weekday rule."""
     if calendar is None:
         return {}
-    return {day.date: day.kind for day in calendar.days.filter(date__gte=start, date__lte=end)}
+    return {
+        day.date: DayOverride(kind=day.kind, name=day.name)
+        for day in calendar.days.filter(date__gte=start, date__lte=end)
+    }
 
 
 def working_days(calendar, start, end, overrides=None):
@@ -75,7 +93,8 @@ def working_days(calendar, start, end, overrides=None):
     days = []
     current = start
     while current <= end:
-        kind = overrides.get(current)
+        override = overrides.get(current)
+        kind = override.kind if override is not None else None
         if kind == CalendarDayKind.MAKEUP_WORKDAY:
             days.append(current)
         elif kind != CalendarDayKind.HOLIDAY and current.isoweekday() in mask:

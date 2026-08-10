@@ -27,7 +27,14 @@
       "previous_week": "Previous week",
       "next_week": "Next week",
       "pick_day": "Pick a day",
-      "not_declared": "No hours declared"
+      "off": {
+        "non_working_day": "Off — not a working day",
+        "holiday": "Off — public holiday",
+        "holiday_named": "Off — {{name}}",
+        "away": "Away",
+        "undeclared": "No hours declared",
+        "set_hours": "Set your hours"
+      }
     },
     "slot_finder": {
       "title": "Find a time everyone is free",

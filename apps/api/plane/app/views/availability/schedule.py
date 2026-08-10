@@ -31,6 +31,10 @@ def _window(window):
     }
 
 
+def _off_day(off):
+    return {"date": off.date.isoformat(), "reason": off.reason, "label": off.label}
+
+
 def _schedule(entry):
     return {
         "member_id": entry.member_id,
@@ -39,6 +43,9 @@ def _schedule(entry):
         "hours_per_day": entry.hours_per_day,
         "working": [_window(w) for w in entry.working],
         "core": [_window(w) for w in entry.core],
+        # Why each empty date is empty. Without it the client can only say "no hours
+        # declared", which is wrong for a weekend, a holiday and a day of approved leave.
+        "off": [_off_day(off) for off in entry.off],
     }
 
 

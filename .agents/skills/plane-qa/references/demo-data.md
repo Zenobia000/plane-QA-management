@@ -1,12 +1,13 @@
 # Plane QA — demo data
 
 Two management commands build a whole project out of nothing: a work breakdown, a schedule, a
-test library, executed runs, a defect loop, field reports and saved views. Use them to see the
-model working end to end, to give a fresh instance something to show, or to reproduce a report
-against data whose shape is known.
+test library, executed runs, a defect loop, field reports and saved views. A third adds the
+people, because the calendar surfaces coordinate a team and a project seed only has an owner.
+Use them to see the model working end to end, to give a fresh instance something to show, or
+to reproduce a report against data whose shape is known.
 
-Neither is a test fixture. The pytest suite builds its own rows; these write to a real workspace
-and are visible to everyone in it.
+None of them is a test fixture. The pytest suite builds its own rows; these write to a real
+workspace and are visible to everyone in it.
 
 ## Which seed
 
@@ -14,6 +15,7 @@ and are visible to everyone in it.
 | ----------------------- | ---------- | ----------------------- | --------------------------------- | --------------------------------------------------------------------------------- |
 | `seed_testing_demo`     | `DEMO`     | Order Service Platform  | `plane/testing/demo/` (7 modules) | Anything about process, states, coverage, the Epics page, or the Project Overview |
 | `seed_ai_software_demo` | `AIDEMO`   | AI DevFlow Copilot Demo | one 1,400-line command            | Showing every custom-property kind, or evidence attachments in object storage     |
+| `seed_demo_team`        | —          | (adds to a workspace)   | one command                       | Anything on the team calendar — wallchart, slot finder, approvals, allocation     |
 
 `DEMO` is the canonical one and the project `docs/process/plane-qa-guideline.md` §B0 describes.
 Its testing half goes through `plane.testing.services`, so the seeded rows are subject to the same
@@ -22,6 +24,29 @@ results, defects only from failed or blocked results. Content is Traditional Chi
 
 `AIDEMO` predates that package and still carries the default 5-state board. It is a feature
 showcase, not a process model; `docs/demo/ai-software-delivery-demo.md` documents it in full.
+
+`seed_demo_team` is workspace-scoped, not a project seed. `seed_testing_demo` adds exactly
+one project member, and every calendar surface coordinates _several_ people — with one, the
+wallchart draws one row, the slot finder intersects a schedule with itself, and the approval
+queue can never hold anything. Run it after `seed_testing_demo`:
+
+```bash
+docker compose exec api python manage.py seed_demo_team --workspace <slug>
+```
+
+It fabricates four members across three timezones (one part-time at four hours), work
+calendars via `seed_work_calendars`, three leave types including one that does not consume
+capacity, four leave requests, three team events and a spread of allocations.
+
+**The members cannot sign in** — unusable passwords on the reserved `.invalid` domain, so
+the leave-decision emails can never reach a real inbox. The one request left pending is
+routed to the **workspace owner**, not to the fabricated lead: pointed at the lead it is
+correct data behind an approval screen that stays empty, which is the thing the command
+exists to fix.
+
+Every write is keyed on something stable — email, leave type name, member plus start date,
+event title — so reruns change nothing. `--force` replaces this command's own leave and
+events, matched by those keys, and leaves anything a person added alone.
 
 ## Running one
 

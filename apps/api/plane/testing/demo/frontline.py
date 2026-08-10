@@ -9,10 +9,14 @@ them: a project with no intake shows no frontline, and a project with no announc
 an empty board. That is the right behaviour in production and useless in a demo, where the
 whole point is to see what the surfaces do.
 
-So this module seeds one plausible week of that traffic -- five reports from three
-accounts in different triage states, and three announcements filed under topics that are
-not all engineering. Nothing here is required by the product; it exists so the panels have
-something to say.
+So this module seeds one plausible week of that traffic -- six reports in different triage
+states, five of them from three accounts and one nobody has attributed yet, and eight
+announcements filed under topics that are not all engineering. Nothing here is required by
+the product; it exists so the panels have something to say.
+
+Both counts are chosen against a threshold rather than picked for looks. The unattributed
+report is the pile the frontline panel exists to surface, and the eight announcements are
+what makes the board's grouping and its per-section cap do anything at all.
 
 The account names are invented and the grouping property is created here rather than in
 `scaffolding.PROPERTY_DEFINITIONS`, because it is the one property carrying
@@ -82,6 +86,16 @@ REPORTS = (
         REJECTED,
         "婉拒:超出這個產品的範圍,已建議改用既有的匯出加試算表。",
     ),
+    # No account. The frontline panel's whole reason to exist is the pile nobody has
+    # attributed yet -- a demo where every report already carries a customer shows the
+    # panel working and the problem it solves nowhere. This one arrives the way real
+    # intake does: a subject line, no idea whose it is, waiting for a triager.
+    (
+        "結帳頁在手機上按了沒反應",
+        [],
+        PENDING,
+        "轉信進來的,寄件者沒有署名,也還沒有人認領是哪一家的問題。",
+    ),
 )
 
 # (status, description, topic label names)
@@ -103,6 +117,32 @@ ANNOUNCEMENTS = (
         "金流團隊的稽核回寫介面延後兩週,我們這邊的驗收案例先擋著。若下週三前仍未收到接口文件,"
         "本季的法規稽核項目要重新評估範圍。",
         ("法規稽核", "跨團隊相依"),
+    ),
+    (
+        "on_track",
+        "匯入錯誤訊息改版已進本 sprint。錯誤會標到行號與欄位名,文案待設計確認後才凍結,但資料結構不再動,後端可以先接。",
+        ("需 UX 確認",),
+    ),
+    (
+        "on_track",
+        "批次進度條的事件流已經打通,前端剩下輪詢改推播。平台組的訊息匯流排這週給我們一個測試 topic,"
+        "不需要等他們整個改版完成。",
+        ("跨團隊相依",),
+    ),
+    (
+        "on_track",
+        "常駐維運改成兩人輪值,每個 sprint 固定佔用一人份產能。這不是新增工作,是把一直在做但沒被算進去的事寫進容量。",
+        ("常駐維運",),
+    ),
+    (
+        "at_risk",
+        "上期順延的三張單全部集中在同一個人身上。這週如果沒有拆開,下個 sprint 的承諾要先扣掉這部分再算。",
+        ("上期順延", "跨團隊相依"),
+    ),
+    (
+        "off_track",
+        "訂單狀態機的權宜實作擋到批次重試了。原本排在下一季償還,現在得提前,否則批次可觀測性做完也看不到正確的狀態。",
+        ("技術債",),
     ),
 )
 
@@ -197,9 +237,14 @@ def _file_report(workspace, project, owner, intake, dimension, bug_type, states,
         # Priority is deliberately left at the default. Something arriving from outside the
         # team has not been triaged yet, and stamping one here would pretend it had.
     )
-    WorkItemPropertyValue.objects.create(
-        workspace=workspace, project=project, property=dimension, issue=issue, value=accounts
-    )
+    # An unattributed report has no value row at all, which is what `_dimension_values`
+    # reads: it skips a null or empty value, and an issue with no entry falls into the
+    # untagged bucket. Writing an empty list would land in the same pile but would claim
+    # somebody opened the field and left it blank -- a different fact about the report.
+    if accounts:
+        WorkItemPropertyValue.objects.create(
+            workspace=workspace, project=project, property=dimension, issue=issue, value=accounts
+        )
     return IntakeIssue.objects.create(
         workspace=workspace,
         project=project,
@@ -213,11 +258,17 @@ def _file_report(workspace, project, owner, intake, dimension, bug_type, states,
 
 
 def _post_announcements(workspace, project, owner, labels):
-    """Three posts, only one of which is about engineering.
+    """Eight posts, not all of which are about engineering.
 
     That mix is the point. A noticeboard that only carries sprint status is a status thread
     under a different name; the reason to put topics on it is that a market deadline and a
     customer escalation belong on the same board as the release date they both move.
+
+    Eight rather than three because the board's sort, group and cap controls are what a
+    reader reaches for once a board is too long to read, and three posts cannot show any of
+    them working: `SECTION_PREVIEW` is 3, so nothing is ever collapsible and grouping just
+    renders three sections of one. `on_track` carries four and `跨團隊相依` carries four, so
+    both groupings produce one section that caps and offers the rest.
     """
     now = timezone.now()
     posted = []

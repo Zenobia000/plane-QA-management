@@ -522,7 +522,7 @@ export const createPlaneQAServer = (client: PlaneQAClient): McpServer => {
           .boolean()
           .optional()
           .describe(
-            "Return only work items that summarise nothing, which is what the work-item list shows by default. An epic or feature holding live children is excluded: its state is a hand-set summary and its estimate is blank, so it answers 'how is this going' rather than 'what should I pick up'. Use the epic hierarchy for the summary view."
+            "Return only the work someone can pick up, which is what the work-item list shows by default. Two things are excluded: anything holding live children, and every epic regardless of whether it has been broken down. Their state is a hand-set summary and their estimate is blank, so they answer 'how is this going' rather than 'what should I pick up'. Use the epic hierarchy for the summary view."
           ),
         requirement_kind: z
           .string()

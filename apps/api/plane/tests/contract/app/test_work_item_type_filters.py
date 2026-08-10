@@ -137,6 +137,10 @@ class TestWorkItemTypeFilters:
         `leaf_only=true` by default and the page rendered 1 epic of 5 on the demo project,
         the only one with no feature under it yet. `epic` wins, here rather than in one
         client, so the CLI, MCP and any saved view cannot reproduce the same silent hole.
+
+        Now that `leaf_only` drops epics by type as well, the combination would return
+        nothing at all rather than that one row, which makes the yield load-bearing rather
+        than merely tidy.
         """
         response = session_client.get(
             list_url(workspace.slug, typed_backlog["project"].id), {"epic": "true", "leaf_only": "true"}
@@ -164,6 +168,55 @@ class TestWorkItemTypeFilters:
             "Write-back returns 503",
             "Legacy item",
         }
+
+    def test_leaf_only_drops_an_epic_nobody_has_broken_down(
+        self, session_client, workspace, typed_backlog
+    ):
+        """The childless epic is the case the structural test misses.
+
+        Holding no live child, it satisfies the leaf definition and rode into the work-item
+        list beside the stories -- `DEMO-5` on this instance, seeded parentless and empty on
+        purpose. What makes an epic a summary is being an epic, not what happens to hang off
+        it: its state is hand-set and its estimate is blank either way.
+        """
+        Issue.objects.create(
+            workspace=workspace,
+            project=typed_backlog["project"],
+            name="Self-service returns",
+            type=typed_backlog["types"]["Epic"],
+        )
+
+        response = session_client.get(
+            list_url(workspace.slug, typed_backlog["project"].id), {"leaf_only": "true"}
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        returned = names(response.json())
+        assert "Self-service returns" not in returned
+        # And the untyped row survives: `type IS NULL` is not `is_epic = true`.
+        assert "Legacy item" in returned
+
+    def test_the_token_api_drops_the_childless_epic_too(self, api_key_client, workspace, typed_backlog):
+        """Criterion 3: what the UI can ask for, MCP and the CLI have to reach as well.
+
+        Both surfaces call `actionable_work_item_ids`; this is the assertion that keeps the
+        second one from being re-derived and drifting.
+        """
+        Issue.objects.create(
+            workspace=workspace,
+            project=typed_backlog["project"],
+            name="Self-service returns",
+            type=typed_backlog["types"]["Epic"],
+        )
+
+        response = api_key_client.get(
+            f"/api/v1/workspaces/{workspace.slug}/projects/{typed_backlog['project'].id}/work-items/",
+            {"leaf_only": "true"},
+        )
+
+        assert response.status_code == status.HTTP_200_OK
+        returned = names(response.json())
+        assert returned == {"Look up by serial", "Write-back returns 503", "Legacy item"}
 
     def test_epic_does_not_collide_with_the_state_group_shortcut(
         self, session_client, workspace, typed_backlog

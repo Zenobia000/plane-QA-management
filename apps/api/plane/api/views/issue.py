@@ -88,7 +88,7 @@ from plane.utils.order_queryset import (
 from plane.bgtasks.storage_metadata_task import get_asset_object_metadata
 from .base import BaseAPIView
 from plane.utils.host import base_host
-from plane.utils.issue_filters import filter_requirement_kind, leaf_work_item_ids, wants_leaf_only
+from plane.utils.issue_filters import actionable_work_item_ids, filter_requirement_kind, wants_leaf_only
 from plane.utils.issue_relation_mapper import get_actual_relation
 from plane.bgtasks.webhook_task import model_activity
 from plane.app.permissions import ROLE
@@ -371,7 +371,7 @@ class IssueListCreateAPIEndpoint(BaseAPIView):
         # applied here rather than reimplemented. Criterion 3 in the guideline: what the UI
         # can ask for, MCP and the CLI have to be able to ask for too.
         if wants_leaf_only(request.GET):
-            issue_queryset = issue_queryset.filter(pk__in=leaf_work_item_ids())
+            issue_queryset = issue_queryset.filter(pk__in=actionable_work_item_ids())
 
         # Built by the shared filter function, not a second reading of the parameter, so the
         # two trees cannot disagree about what `requirement_kind=quality,functional` selects.

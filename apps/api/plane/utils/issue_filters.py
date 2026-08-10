@@ -6,6 +6,7 @@ import re
 import uuid
 from datetime import timedelta
 
+from django.db.models import Q
 from django.utils import timezone
 
 # The date from pattern
@@ -435,22 +436,44 @@ def filter_sub_issue_toggle(params, issue_filter, method, prefix=""):
     return issue_filter
 
 
-def leaf_work_item_ids():
-    """Work items that summarise nothing, as a subquery.
+def actionable_work_item_ids():
+    """Work items somebody can pick up, as a subquery: not a summary, and not an epic.
 
-    "Not a summary" is defined here exactly as `sub_issues_count` defines it everywhere else
-    -- a live child, per `Issue.issue_objects`, so an archived or draft or soft-deleted child
-    leaves its parent a leaf. One definition rather than two: the app API reaches it through
-    `issue_filters`, the token API applies it directly, and if they diverged the number on a
-    row would stop agreeing with whether the row is shown.
+    Two clauses because a summary can be either shape. The structural one is a live child,
+    defined here exactly as `sub_issues_count` defines it everywhere else -- per
+    `Issue.issue_objects`, so an archived or draft or soft-deleted child leaves its parent a
+    leaf. One definition rather than two: the app API reaches it through `issue_filters`, the
+    token API applies it directly, and if they diverged the number on a row would stop
+    agreeing with whether the row is shown.
+
+    The second clause is the type's `is_epic`, and it exists because the structural test
+    misses the case it most needs to catch. An epic nobody has broken down yet holds no live
+    child, so it reads as a leaf and lands in the work-item list -- which is how `DEMO-5` on
+    this instance showed up beside the stories. Childlessness is not what makes an epic a
+    summary; being an epic is. Its state is still hand-set, its estimate is still blank, and
+    `plane/app/views/issue/epic.py` still has to disregard both, so the reason the docstring
+    below gives for dropping summaries applies to it whether or not anything hangs off it.
+    The work it names is "break this down", which belongs on the epics page next to the
+    progress bar that says nothing is under it.
+
+    `is_epic` rather than the level or the type name: level 0 is breadth, not role, and a
+    workspace can rename or add types at will (see `IssueType.needs_acceptance` for the same
+    argument). Written as a positive filter with an explicit null branch because a bare
+    `exclude(type__is_epic=True)` reasons about a nullable join, and every untyped work item
+    -- upstream's default, and most of what an existing project holds -- has to survive.
 
     Expressed as a complement because callers apply it as a positive `pk__in`. The inner
-    query is the set of nodes holding a live child; this is everything else.
+    query is the set of nodes holding a live child; this is everything else that is not an
+    epic.
     """
     from plane.db.models import Issue
 
     summarising = Issue.issue_objects.filter(parent__isnull=False).values("parent_id")
-    return Issue.issue_objects.exclude(pk__in=summarising).values("pk")
+    return (
+        Issue.issue_objects.filter(Q(type__isnull=True) | Q(type__is_epic=False))
+        .exclude(pk__in=summarising)
+        .values("pk")
+    )
 
 
 def wants_leaf_only(params):
@@ -474,29 +497,30 @@ def filter_leaf_only(params, issue_filter, method, prefix=""):
     ignore both to keep from counting a summary beside the thing it summarises. A field the
     reporting layer must disregard does not belong in a list of what to work on.
 
-    "Not a summary" is defined here exactly as `sub_issues_count` defines it everywhere else
-    -- a live child, per `Issue.issue_objects`, so an archived or draft or soft-deleted child
-    leaves its parent a leaf. Sharing one definition is the point: two would drift, and the
-    number on the row would stop agreeing with whether the row is shown.
+    A node is a summary two ways, and `actionable_work_item_ids` tests for both: it holds a
+    live child, or its type carries `is_epic`. The structural test alone let a childless epic
+    through, which is the one case the paragraph above most wants gone -- an epic nobody has
+    broken down has the same hand-set state and the same blank estimate as one that has been.
+    The live-child half is defined exactly as `sub_issues_count` defines it, and sharing one
+    definition is the point: two would drift, and the number on the row would stop agreeing
+    with whether the row is shown.
 
     Defects survive, which is intended. They are parentless and nobody breaks them down, so
     they are leaves -- and a defect is precisely a thing somebody has to do.
 
-    **Yields to `epic`.** The paragraph above says this filter exists to drop summaries, and
-    an epic is the summary it names -- so `epic=true&leaf_only=true` asks for exactly the
-    rows the two clauses each remove, and can only ever return the epics nobody has broken
-    down yet. That is not a narrower answer, it is an empty one dressed as data: the epics
-    list read this way showed 1 of 5 on the demo project, and would have shown 0 before a
-    childless epic happened to be seeded. Neither combination is worth serving, and refusing
-    it here rather than in one client keeps the CLI, MCP, SDK and any saved view from
-    reproducing the same silent hole.
+    **Yields to `epic`.** This filter exists to drop summaries and an epic is the summary it
+    names, so `epic=true&leaf_only=true` asks for exactly the rows the two clauses each
+    remove -- now empty rather than merely near-empty, since the epic clause no longer spares
+    the undecomposed ones. Refusing the combination here rather than in one client keeps the
+    CLI, MCP, SDK and any saved view from reproducing the same silent hole.
     """
     if wants_epic(params) or not wants_leaf_only(params):
         return issue_filter
 
     # A positive `pk__in`, because `issue_filters` returns kwargs for `.filter(**filters)`
-    # and a kwargs dict cannot carry a negation.
-    issue_filter[f"{prefix}pk__in"] = leaf_work_item_ids()
+    # and a kwargs dict cannot carry a negation -- nor the `type IS NULL OR NOT is_epic` that
+    # sparing untyped work items needs.
+    issue_filter[f"{prefix}pk__in"] = actionable_work_item_ids()
     return issue_filter
 
 

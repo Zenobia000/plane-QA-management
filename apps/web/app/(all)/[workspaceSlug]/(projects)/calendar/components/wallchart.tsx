@@ -90,7 +90,7 @@ export const Wallchart = observer(function Wallchart() {
         <button
           type="button"
           onClick={() => setComposing((open) => !open)}
-          className="bg-accent-strong flex items-center gap-1.5 rounded px-3 py-1.5 text-13 text-white"
+          className="flex items-center gap-1.5 rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
         >
           <Plus className="size-3.5" />
           {t("team_calendar.wallchart.log")}

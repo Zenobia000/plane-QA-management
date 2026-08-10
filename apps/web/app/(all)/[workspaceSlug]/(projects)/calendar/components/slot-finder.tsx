@@ -78,8 +78,8 @@ export const SlotFinder = observer(function SlotFinder({ days, zone, members }: 
             onClick={() => toggle(entry.member_id)}
             className={`rounded-full px-2.5 py-1 text-12 ${
               selected.includes(entry.member_id)
-                ? "bg-accent-strong text-white"
-                : "hover:bg-surface-3 bg-surface-2 text-secondary"
+                ? "bg-accent-primary text-on-color"
+                : "bg-surface-2 text-secondary hover:bg-layer-1"
             }`}
           >
             {name(entry.member_id)}
@@ -106,7 +106,7 @@ export const SlotFinder = observer(function SlotFinder({ days, zone, members }: 
           type="button"
           onClick={search}
           disabled={selected.length === 0 || searching}
-          className="bg-accent-strong flex items-center gap-1.5 rounded px-3 py-1.5 text-13 text-white disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:opacity-50"
         >
           <Search className="size-3.5" />
           {t("team_calendar.slot_finder.search")}

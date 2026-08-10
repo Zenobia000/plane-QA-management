@@ -75,7 +75,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
             <span className="text-12 text-tertiary">{calendar.timezone}</span>
 
             {calendar.is_default ? (
-              <span className="text-accent-strong inline-flex items-center gap-1 text-11">
+              <span className="inline-flex items-center gap-1 text-11 text-accent-primary">
                 <Star className="size-3" />
                 {t("team_calendar.settings.default")}
               </span>
@@ -100,7 +100,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                   onClick={() => toggleWeekday(calendar.id, calendar.working_weekdays, weekday)}
                   className={`rounded px-1.5 py-0.5 text-11 ${
                     calendar.working_weekdays.includes(weekday)
-                      ? "bg-accent-strong text-white"
+                      ? "bg-accent-primary text-on-color"
                       : "bg-surface-2 text-tertiary"
                   } disabled:opacity-60`}
                 >
@@ -184,7 +184,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                   <button
                     type="button"
                     onClick={() => void submitDay(calendar.id)}
-                    className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white"
+                    className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
                   >
                     {t("team_calendar.settings.add_day")}
                   </button>
@@ -220,7 +220,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                 setDraft({ name: "", timezone: "Asia/Taipei" });
                 setCreating(false);
               }}
-              className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white"
+              className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
             >
               {t("team_calendar.settings.create")}
             </button>

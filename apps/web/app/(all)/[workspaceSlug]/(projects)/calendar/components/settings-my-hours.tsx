@@ -99,7 +99,7 @@ export const MyHoursSettings = observer(function MyHoursSettings() {
   return (
     <section className="flex flex-col gap-3">
       <div>
-        <h2 className="text-15 font-medium text-primary">{t("team_calendar.settings.my_hours")}</h2>
+        <h2 className="text-16 font-medium text-primary">{t("team_calendar.settings.my_hours")}</h2>
         <p className="text-12 text-secondary">{t("team_calendar.settings.my_hours_hint")}</p>
       </div>
 
@@ -211,7 +211,7 @@ export const MyHoursSettings = observer(function MyHoursSettings() {
           <button
             type="submit"
             disabled={saving}
-            className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white disabled:opacity-50"
+            className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:opacity-50"
           >
             {t("team_calendar.settings.save")}
           </button>

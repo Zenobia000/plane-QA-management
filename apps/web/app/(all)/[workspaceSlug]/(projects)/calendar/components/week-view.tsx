@@ -52,7 +52,7 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis }: RowProps) =
         {working.map(({ window, position }) => (
           <div
             key={`w-${window.start}`}
-            className={`absolute inset-y-0 rounded ${emphasis ? "bg-accent-strong" : "bg-accent-subtle"}`}
+            className={`absolute inset-y-0 rounded ${emphasis ? "bg-accent-primary" : "bg-accent-subtle"}`}
             style={{ left: `${position.leftPercent}%`, width: `${position.widthPercent}%` }}
           />
         ))}
@@ -61,7 +61,7 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis }: RowProps) =
         {core.map(({ window, position }) => (
           <div
             key={`c-${window.start}`}
-            className="bg-accent-strong absolute inset-y-0 rounded"
+            className="absolute inset-y-0 rounded bg-accent-primary"
             style={{ left: `${position.leftPercent}%`, width: `${position.widthPercent}%` }}
             title="Core hours"
           />
@@ -157,7 +157,7 @@ export const WeekView = observer(function WeekView() {
             type="button"
             onClick={() => setSelectedDay(value)}
             className={`rounded px-2.5 py-1 text-12 ${
-              value === activeDay ? "bg-accent-strong text-white" : "hover:bg-surface-3 bg-surface-2 text-secondary"
+              value === activeDay ? "bg-accent-primary text-on-color" : "bg-surface-2 text-secondary hover:bg-layer-1"
             }`}
           >
             {value.slice(5)}

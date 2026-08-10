@@ -141,7 +141,7 @@ export const LeaveForm = observer(function LeaveForm({ onDone }: Props) {
         <button
           type="submit"
           disabled={saving || !typeId}
-          className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white disabled:opacity-50"
+          className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:opacity-50"
         >
           {t("team_calendar.form.submit")}
         </button>

@@ -14,6 +14,7 @@ project had one state per group.
 """
 
 import re
+from collections import Counter
 from io import StringIO
 
 import pytest
@@ -133,9 +134,7 @@ class TestSeededBurndown:
 
     def test_deliveries_are_dated_inside_the_sprint_that_delivered_them(self, seeded):
         for cycle in Cycle.objects.filter(project=seeded):
-            delivered = Issue.issue_objects.filter(
-                issue_cycle__cycle_id=cycle.id, completed_at__isnull=False
-            )
+            delivered = Issue.issue_objects.filter(issue_cycle__cycle_id=cycle.id, completed_at__isnull=False)
             assert delivered.exists(), f"{cycle.name} delivered nothing"
             for issue in delivered:
                 assert cycle.start_date <= issue.completed_at <= cycle.end_date, (
@@ -163,9 +162,7 @@ class TestSeededBurndown:
     def test_burnup_is_the_complement_of_the_burndown(self, seeded):
         """What the CE burn-up chart derives client-side, checked against its source."""
         cycle = Cycle.objects.get(project=seeded, name="Sprint 2026-07B")
-        total = Issue.issue_objects.filter(
-            issue_cycle__cycle_id=cycle.id, issue_cycle__deleted_at__isnull=True
-        ).count()
+        total = Issue.issue_objects.filter(issue_cycle__cycle_id=cycle.id, issue_cycle__deleted_at__isnull=True).count()
         burnup = [total - v for v in self._plot(cycle).values() if v is not None]
 
         assert burnup[0] < burnup[-1]
@@ -292,9 +289,7 @@ def test_reseeding_strands_no_children(workspace, eager_tasks):
     already stopped showing.
     """
     call_command("seed_testing_demo", workspace=workspace.slug, identifier="DEMO", stdout=StringIO())
-    call_command(
-        "seed_testing_demo", workspace=workspace.slug, identifier="DEMO", force=True, stdout=StringIO()
-    )
+    call_command("seed_testing_demo", workspace=workspace.slug, identifier="DEMO", force=True, stdout=StringIO())
 
     dead = Project.all_objects.filter(workspace=workspace, identifier="DEMO", deleted_at__isnull=False)
     assert dead.exists(), "the first project should have been purged"
@@ -341,14 +336,22 @@ class TestSeededFrontline:
 
         assert {-2, 1, -1} <= statuses
 
-    def test_every_report_is_attributed(self, seeded):
+    def test_most_reports_are_attributed_and_one_is_not(self, seeded):
+        """The untagged pile is what the frontline panel exists to surface.
+
+        A seed where every report already carries an account demos the panel working and
+        the problem it solves nowhere -- the heading it puts last, "how much of the intake
+        has nobody claimed", would always read zero. So exactly one report is left with no
+        value row, which is the shape `_dimension_values` reads as untagged.
+        """
         reports = IntakeIssue.objects.filter(project=seeded)
         dimension = WorkItemProperty.objects.get(project=seeded, is_grouping_dimension=True)
         attributed = WorkItemPropertyValue.objects.filter(
             property=dimension, issue_id__in=reports.values_list("issue_id", flat=True)
         )
 
-        assert reports.count() == attributed.count() > 0
+        assert reports.count() > attributed.count() > 0
+        assert reports.count() - attributed.count() == 1
 
     def test_one_report_reaches_two_accounts(self, seeded):
         """A multi-select dimension is only worth having if the seed exercises it."""
@@ -367,6 +370,24 @@ class TestSeededFrontline:
 
         assert posts.count() >= 3
         assert topics.values("label_id").distinct().count() >= 2
+
+    def test_both_groupings_produce_a_section_that_caps(self, seeded):
+        """The board's group and cap controls need a section longer than the cap.
+
+        `SECTION_PREVIEW` in `apps/web/core/components/updates/shape.ts` is 3, and a section
+        is only collapsible above it. At three posts the controls all render and none of
+        them does anything: sorting cannot reorder one-row sections and nothing offers the
+        rest. Repeated here as a literal because the constant lives in TypeScript -- if it
+        moves, this assertion is where the seed finds out.
+        """
+        section_preview = 3
+        posts = EntityUpdate.objects.filter(project=seeded, parent__isnull=True)
+
+        by_status = Counter(posts.values_list("status", flat=True))
+        by_topic = Counter(EntityUpdateLabel.objects.filter(entity_update__in=posts).values_list("label_id", flat=True))
+
+        assert max(by_status.values()) > section_preview
+        assert max(by_topic.values()) > section_preview
 
     def test_field_reports_carry_a_work_item_type(self, seeded):
         """The seed looks the type up by name, so a rename would silently untype them.
@@ -446,9 +467,7 @@ class TestSeededPages:
 
         assert holders
         assert all(Page.objects.get(pk=pid).is_folder for pid in holders)
-        assert not pages.filter(is_folder=True, parent__isnull=False).exclude(
-            parent__is_folder=True
-        ).exists()
+        assert not pages.filter(is_folder=True, parent__isnull=False).exclude(parent__is_folder=True).exists()
 
     def test_reseeding_does_not_strand_the_previous_pages(self, seeded, workspace):
         """Pages reach a project through a join row, so the cascade leaves them behind.
@@ -501,9 +520,7 @@ class TestSeedReport:
 
     def test_the_types_line_names_every_type_the_seed_enabled(self, report, workspace):
         project = Project.objects.get(workspace=workspace, identifier="DEMO")
-        enabled = set(
-            IssueType.objects.filter(project_issue_types__project=project).values_list("name", flat=True)
-        )
+        enabled = set(IssueType.objects.filter(project_issue_types__project=project).values_list("name", flat=True))
         assert enabled == {"Epic", "Feature", "Story", "Bug", "Task"}
 
         line = self._line(report, "types")
@@ -534,12 +551,10 @@ class TestSeedReport:
 
         assert self._numbers(self._line(report, "runs"))[0] == Run.objects.filter(project=project).count()
         assert (
-            self._numbers(self._line(report, "automation"))[0]
-            == AutomationLink.objects.filter(project=project).count()
+            self._numbers(self._line(report, "automation"))[0] == AutomationLink.objects.filter(project=project).count()
         )
         assert (
-            self._numbers(self._line(report, "release"))[0]
-            == ReleaseEvidence.objects.filter(project=project).count()
+            self._numbers(self._line(report, "release"))[0] == ReleaseEvidence.objects.filter(project=project).count()
         )
 
     def test_the_relation_counts_match_the_edges(self, report, workspace):

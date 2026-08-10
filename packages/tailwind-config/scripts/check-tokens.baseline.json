@@ -1,0 +1,18 @@
+[
+  "apps/space/components/issues/reactions/issue-vote-reactions.tsx border-accent-strong-200",
+  "apps/web/app/error/dev.tsx bg-subtle-1",
+  "apps/web/ce/components/views/publish/modal.tsx bg-danger-solid",
+  "apps/web/core/components/common/new-empty-state.tsx border-surface-1",
+  "apps/web/core/components/pages/list/tree-block.tsx ring-accent-primary",
+  "apps/web/core/components/rich-filters/filters-toggle.tsx border-accent-subtle-1",
+  "apps/web/core/components/sidebar/search-button.tsx border-accent-strong-200",
+  "packages/propel/src/context-menu/context-menu.tsx bg-subtle-1",
+  "packages/propel/src/icons/actions/filter-applied-icon.tsx text-icon-brand",
+  "packages/propel/src/separator/separator.tsx bg-subtle-1",
+  "packages/propel/src/toolbar/toolbar.tsx bg-subtle-1",
+  "packages/ui/src/badge/helper.tsx bg-subtle-1",
+  "packages/ui/src/badge/helper.tsx border-accent-strong-80",
+  "packages/ui/src/badge/helper.tsx outline-primary",
+  "packages/ui/src/button/helper.tsx outline-primary",
+  "packages/ui/src/form-fields/checkbox.tsx border-accent-strong-40"
+]

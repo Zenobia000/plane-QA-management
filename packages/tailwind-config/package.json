@@ -12,6 +12,10 @@
     "./index.css": "./index.css",
     "./postcss.config.js": "./postcss.config.js"
   },
+  "scripts": {
+    "check:tokens": "node scripts/check-tokens.mjs",
+    "fix:tokens-baseline": "node scripts/check-tokens.mjs --update-baseline"
+  },
   "dependencies": {
     "@tailwindcss/postcss": "catalog:",
     "postcss": "catalog:"

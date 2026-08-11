@@ -23,7 +23,7 @@ const ISSUE_EXTRA_OPTIONS: {
   {
     key: "leaf_only",
     titleTranslationKey: "issue.display.extra.only_actionable_work",
-  }, // resolved server-side; drops nodes that summarise other nodes
+  }, // resolved server-side; drops nodes holding live children, and every epic
   {
     key: "show_empty_groups",
     titleTranslationKey: "issue.display.extra.show_empty_groups",

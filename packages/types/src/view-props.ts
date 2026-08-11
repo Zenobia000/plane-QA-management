@@ -166,7 +166,8 @@ export interface IIssueDisplayFilterOptions {
   show_empty_groups?: boolean;
   sub_issue?: boolean;
   /**
-   * Hide nodes that summarise other nodes, leaving a list of work someone can pick up.
+   * Hide the summaries, leaving a list of work someone can pick up: nodes holding a live
+   * child, plus every epic whether or not anyone has broken it down yet.
    * The opposite selection from `sub_issue: false`, which keeps roots and drops descendants.
    */
   leaf_only?: boolean;

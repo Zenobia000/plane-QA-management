@@ -1,22 +1,22 @@
 # Plane QA 工程守則與專案設定手冊
 
-> 狀態:v1.3 · 2026-08-05 · 內容基準 commit `f8956b2412`(v1.2)+ B1/B5 的兩處補正
+> 狀態:v1.4 · 2026-08-12 · 內容基準 commit `f8956b2412`(v1.2)+ B1/B5 的兩處補正 + B0 拆分為獨立文件 `docs/architecture/domain-model-and-terminology.md`
 > Part A 對象:修改這個平台的人與 agent · Part B 對象:用這個平台跑專案的 PM / QA / RD
 
 ## 我現在要做什麼 → 看哪一節
 
-| 我要…                          | 看                         | 一句話                                               |
-| ------------------------------ | -------------------------- | ---------------------------------------------------- |
-| 開一個新專案                   | [B1](#b1)                  | 先 seed 一個 DEMO 來讀,不要從空白開始                |
-| 決定一條 NFR 放哪裡            | [B3](#b3)                  | 先問「證據從哪來」,不是「它屬於哪一類」              |
-| 寫一個驗收契約                 | [B4](#b4)                  | Given/When/Then 直接對應既有欄位;門檻寫成結構化 JSON |
-| 判斷能不能出貨                 | [B5](#b5)                  | 只看 `release-gate` 的五類 blocker,且它只是必要條件  |
-| 搞清楚 Epic / Story / FR / NFR | [B2](#b2)                  | 兩個維度,不是一條鏈                                  |
-| 看懂整個系統怎麼串             | [B0](#b0)                  | 四個正交的軸 + 四個接合點                            |
-| 知道 agent 不准做什麼          | [B6](#b6)                  | 三條紅線:不繞服務層、不補 passed、不宣告可出貨       |
-| 改這個平台的程式               | [A2](#a2) → [A4](#a4)      | 動工前四確認 → 做完的定義                            |
-| 修完之後要回寫哪些文件         | [A5](#a5)                  | 三處,而且和程式同一個 PR                             |
-| 查指令細節(CLI flag、MCP 參數) | `.agents/skills/plane-qa/` | 本文不重抄                                           |
+| 我要…                          | 看                                            | 一句話                                               |
+| ------------------------------ | --------------------------------------------- | ---------------------------------------------------- |
+| 開一個新專案                   | [B1](#b1)                                     | 先 seed 一個 DEMO 來讀,不要從空白開始                |
+| 決定一條 NFR 放哪裡            | [B3](#b3)                                     | 先問「證據從哪來」,不是「它屬於哪一類」              |
+| 寫一個驗收契約                 | [B4](#b4)                                     | Given/When/Then 直接對應既有欄位;門檻寫成結構化 JSON |
+| 判斷能不能出貨                 | [B5](#b5)                                     | 只看 `release-gate` 的五類 blocker,且它只是必要條件  |
+| 搞清楚 Epic / Story / FR / NFR | [B2](#b2)                                     | 兩個維度,不是一條鏈                                  |
+| 看懂整個系統怎麼串、查名詞定義 | [B0](#b0) → `domain-model-and-terminology.md` | 四個正交的軸 + 四個接合點 + 完整術語表               |
+| 知道 agent 不准做什麼          | [B6](#b6)                                     | 三條紅線:不繞服務層、不補 passed、不宣告可出貨       |
+| 改這個平台的程式               | [A2](#a2) → [A4](#a4)                         | 動工前四確認 → 做完的定義                            |
+| 修完之後要回寫哪些文件         | [A5](#a5)                                     | 三處,而且和程式同一個 PR                             |
+| 查指令細節(CLI flag、MCP 參數) | `.agents/skills/plane-qa/`                    | 本文不重抄                                           |
 
 ## 一頁速查
 
@@ -236,130 +236,9 @@ commit `9ed58492d` 修好了 #14(coverage roll-up、型別過濾、指標方向)
 
 ## B0 · 架構全貌:專案管理到測試的階層
 
-**這不是一棵樹,是四個正交的軸。** 企業敏捷框架(SAFe 尤其明顯)習慣畫一座金字塔 Portfolio → Program → Team,由上而下拆到底;本系統刻意不是那樣,因為壓成一棵樹會遺失資訊。
+**這不是一棵樹,是四個正交的軸。** 完整的四軸定義、關係圖、四個接合點、每一層的決策與數字來源、Work Items 分組行為、與 SAFe 詞彙對照,以及所有名詞的定義,已獨立成 [`docs/architecture/domain-model-and-terminology.md`](../architecture/domain-model-and-terminology.md)——**那份文件是這些內容的唯一權威來源,本節不重抄。**
 
-後面每一節的設定步驟都座落在這張圖上——[B1](#b1) 的順序與 [B5](#b5) 的數字都以它為座標系。
-
-| 軸         | 回答                     | 載體                                           | 形狀              |
-| ---------- | ------------------------ | ---------------------------------------------- | ----------------- |
-| ① **拆解** | 工作怎麼切、誰負責       | `Issue.parent` + `IssueType.level`             | 樹,可任意深度     |
-| ② **排程** | 什麼時候做、屬於哪個能力 | `CycleIssue`、`ModuleIssue`、`Issue.milestone` | **切面,不是階層** |
-| ③ **驗證** | 憑什麼算完成             | `TestCase` → `TestCaseVersion` → `TestStep`    | 版本鏈            |
-| ④ **證據** | 實際驗了什麼、結果如何   | `TestRun` → `TestRunCase` → `TestResult`       | 僅追加的流水      |
-
-**② 最常被誤讀成階層。** Cycle 與 Module 是 M:N join table,一個 Story 可以同時在 Sprint 12、屬於「查詢能力」模組、掛在 v2.0 里程碑下。它們是同一批 work item 的三種切法,誰也不包含誰。把 Module 當成 Epic 的下層會立刻矛盾——一個 Epic 的 story 往往散在多個 module 裡。
-
-```
-                         Workspace
-                             │
-                    ┌────────┴────────┐
-                    │   Initiative    │   跨專案的策略成果
-                    └────────┬────────┘
-                             │  InitiativeProject (M:N)
-                       ┌─────┴─────┐
-                       │  Project  │
-                       └─────┬─────┘
-        ┌────────────────────┼────────────────────┐
-        │                    │                    │
-   ① 拆解軸              ② 排程軸             (交叉,非上下)
-   Issue.parent          Cycle    時間箱
-        │                Module   能力分組
-   ┌────┴────┐           Milestone 交付檢查點
-   │  Epic   │ level 0        │
-   └────┬────┘                │ CycleIssue / ModuleIssue (M:N)
-   ┌────┴────┐                │ Issue.milestone (FK)
-   │ Feature │ level 1  ◄─────┘
-   └────┬────┘
-   ┌────┴──────────────────┐
-   │  Story  │    Bug      │ level 2   ◄── 唯一的直接量測點
-   └────┬──────────────────┘            requirement_kind 標性質
-   ┌────┴────┐
-   │  Task   │
-   └─────────┘
-        │
-        │ ◄── 接合點 A:TestCaseWorkItemLink (M:N)
-        ▼
-   ③ 驗證軸    TestCase ──> TestCaseVersion(不可變) ──> TestStep
-        │
-        │ ◄── 接合點 B:TestRunCase.test_case_version(釘版本)
-        ▼
-   ④ 證據軸    TestRun ──> TestRunCase ──> TestResult(僅追加)
-        │                                        │
-        └──► TestRun.cycle / module              │ ◄── 接合點 C
-             (回排程軸)                           ▼
-                                          Defect = Issue ──┐
-                                                           │
-        └──────────────── 回到 ① 拆解軸,閉環 ◄────────────┘
-```
-
-### 接合點才是承重結構
-
-**四個軸本身好懂,真正決定系統行為的是它們相接的四個位置。**
-
-| 接合點                                | 連接        | 為什麼關鍵                                                                 |
-| ------------------------------------- | ----------- | -------------------------------------------------------------------------- |
-| **A** `TestCaseWorkItemLink`          | 拆解 ↔ 驗證 | 契約掛在**哪一層**決定覆蓋率怎麼算。掛 Story 是刻意的                      |
-| **B** `TestRunCase.test_case_version` | 驗證 ↔ 證據 | 釘住版本。契約之後改版不影響已完成的驗證,「當時測的是哪一版」永遠可答      |
-| **C** `TestResultIssueLink`           | 證據 ↔ 拆解 | 缺陷是**真的 work item**,不是測試系統的內部物件,回到拆解軸走一般流程       |
-| **D** `TestRun.cycle` / `.module`     | 排程 ↔ 證據 | 「這個 sprint 驗了什麼」。run builder 兩個下拉都送出(`run-builder.tsx:94`) |
-
-**接合點 C 是整套架構的價值所在:證據軸的產出回流成拆解軸的輸入,迴圈閉合。** 這也是為什麼缺陷必須從 failed / blocked 結果原子建立——那筆交易同時創造了迴流的起點與它的來源憑證。
-
-### 每一層做什麼決策、讀什麼數字
-
-**全系統只有 Story 層在真正量測。** Epic 與 Feature 的每一個數字都是沿 `Issue.parent` roll-up 出來的,沒有獨立來源。
-
-| 層         | 決策                | 數字來源                         |
-| ---------- | ------------------- | -------------------------------- |
-| Initiative | 要不要投資          | 跨專案彙總                       |
-| Epic       | 能力投入是否見效    | **roll-up** 覆蓋率               |
-| Feature    | 價值交付到什麼程度  | **roll-up** 覆蓋率 + 最差狀態    |
-| **Story**  | **驗收(DoR / DoD)** | **契約 pass / fail —— 直接量測** |
-| Task       | 分工                | —                                |
-| Cycle      | 這個時間箱交付什麼  | run scorecard                    |
-| Release    | 能不能出貨          | gate 五類 blocker(見 [B5](#b5))  |
-
-> 這解釋了 #14 為什麼曾被評為阻擋級:roll-up 一旦算錯,不是某一格數字錯,而是**中上層全部是假的**——DEMO 上那個底下有 8 個契約的 Epic 顯示 UNCOVERED,而 Epic 正是管理層唯一會看的那一層。
-
-### 在 Work Items 直接讀拆解軸
-
-**Work Items 的 list 與 spreadsheet 都能 group by Story**(顯示篩選的「Story」選項),把 task 依所屬 Story 分堆,每組標題帶該組筆數。等同 sprint 執行板;與 `leaf_only` 併用就只剩可執行的工作。
-
-| 行為               | 實際規則                                                                            |
-| ------------------ | ----------------------------------------------------------------------------------- |
-| 哪些項目成為分組欄 | `type__level == 2`,不是「所有有子項的項目」                                         |
-| 為什麼限定 level 2 | 分頁器每個分組值開一個 window partition,「任意 parent」的數量隨 backlog 無上限成長  |
-| Bug 也會出現       | Bug 與 Story 同為 level 2。用名字排除會在 workspace 改名時失效;空欄由顯示空群組控制 |
-| 掛錯層的 task      | parent 是 Feature 的 task 落進 **None** 組——階層跳級了,這裡刻意不掩蓋               |
-| 每組筆數來源       | grouped response 既有的 `total_results`,不是前端另外算的                            |
-| 拖拉換組           | **停用**。拖到另一個標題等於改寫 `parent_id`,那是在拆解樹裡搬家,需要循環引用檢查    |
-
-> 分組欄的名稱由 `work-item-group-options/parent/` 提供,與分頁器共用 `story_grouping_queryset` 一份定義——兩份定義會漂移成「有標題沒群組」或「有群組沒標題」。
-
-### 與 SAFe 詞彙對照
-
-| SAFe / 企業敏捷                  | 本系統                                 | 承載方式                                |
-| -------------------------------- | -------------------------------------- | --------------------------------------- |
-| Strategic Theme / Portfolio Epic | **Initiative**                         | workspace 層,`InitiativeProject` 跨專案 |
-| Program Epic / Capability        | **Epic**                               | `IssueType` level 0 + `is_epic`         |
-| Feature                          | **Feature**                            | level 1                                 |
-| Story                            | **Story**                              | level 2 ← 契約掛這裡                    |
-| Enabler / NFR                    | **Story + `requirement_kind=quality`** | 不是獨立型別,見 [B2](#b2)               |
-| PI / Release                     | **Milestone**                          | project 層檢查點,`Issue.milestone`      |
-| Iteration / Sprint               | **Cycle**                              | `start_date` / `end_date`               |
-| Value Stream / ART               | **Module**                             | 依產品能力切                            |
-| Team                             | **Project**                            | 無獨立層                                |
-
-<details>
-<summary>五個刻意的取捨(要挑戰這個設計之前先讀)</summary>
-
-1. **沒有獨立的 Team / ART 層** —— Project 兼任。多團隊靠多專案加 Initiative 串,不是靠加一層
-2. **FR / AC / BDD / TestCase 壓成一個物件** —— test case 就是驗收條件。省掉一整層追蹤,代價是沒有 `FR-XXX-001` 這種獨立識別碼(見 [B2](#b2))
-3. **NFR 與 Story 同階,不另開子層** —— NFR 橫跨所有層級,做成子層會逼它選一個歸屬,而「Feature 層的效能要求」就無處可放
-4. **排程軸刻意不是階層** —— 保留一個 work item 同時屬於多個切面的能力
-5. **量測只在 Story 層發生** —— 上層一律 roll-up,不允許獨立填報,避免各層數字互相矛盾
-
-</details>
+後面每一節的設定步驟都座落在那份文件的座標系上——[B1](#b1) 的順序與 [B5](#b5) 的數字都以它為準。本節只保留隨 backlog 變動、不適合放進穩定架構文件的現況追蹤。
 
 <details>
 <summary>四個接合點的現況,以及還缺的一塊</summary>
@@ -661,13 +540,14 @@ metric / operator / value 三者同時給或同時不給,API 會擋下只給一�
 
 ## 附錄 · 文件維護責任
 
-| 改了什麼                         | 必須連動更新                                          |
-| -------------------------------- | ----------------------------------------------------- |
-| 修好一個缺口                     | 產品定義 backlog + 對應 WBS 列(同一個 PR)             |
-| 跨容器關係 / 不變量 / 信任邊界   | `docs/architecture/` + ADR(merge 前)                  |
-| SDK / CLI / MCP 的名稱或輸入結構 | major version + migration note + `docs/api/`          |
-| 人工排練通過                     | `docs/operations/rehearsals/<date>-<name>.md`         |
-| 新增介面動作                     | 對應的 MCP tool 與 CLI 指令(判準第 3 條)              |
-| 顯示用術語                       | `packages/i18n/src/locales/*/testing.json` 而非程式碼 |
+| 改了什麼                             | 必須連動更新                                                                     |
+| ------------------------------------ | -------------------------------------------------------------------------------- |
+| 修好一個缺口                         | 產品定義 backlog + 對應 WBS 列(同一個 PR)                                        |
+| 跨容器關係 / 不變量 / 信任邊界       | `docs/architecture/` + ADR(merge 前)                                             |
+| 新增或調整四軸實體、接合點、術語定義 | `docs/architecture/domain-model-and-terminology.md`(唯一權威來源,本文 B0 不重抄) |
+| SDK / CLI / MCP 的名稱或輸入結構     | major version + migration note + `docs/api/`                                     |
+| 人工排練通過                         | `docs/operations/rehearsals/<date>-<name>.md`                                    |
+| 新增介面動作                         | 對應的 MCP tool 與 CLI 指令(判準第 3 條)                                         |
+| 顯示用術語                           | `packages/i18n/src/locales/*/testing.json` 而非程式碼                            |
 
 **本檔為工程守則層的唯一真相源。** 與 `docs/planning/` 衝突時,判準以產品定義為準、狀態以 WBS 為準、規矩以本文為準。

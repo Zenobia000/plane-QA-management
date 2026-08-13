@@ -7,7 +7,7 @@
 ## 這份文件回答什麼
 
 - 專案管理到測試之間,到底有幾條軸、各自代表什麼、由哪個欄位承載
-- 這些軸在哪四個位置相接,以及為什�麼那四個位置才是真正決定系統行為的地方
+- 這些軸在哪四個位置相接,以及為什麼那四個位置才是真正決定系統行為的地方
 - 每一層(Initiative / Epic / Feature / Story / Task / Cycle / Release)各自看什麼數字、做什麼決策
 - 系統裡出現的每一個名詞(Epic、Story、Cycle、TestCaseVersion、ReleaseEvidence…)分別是什麼
 

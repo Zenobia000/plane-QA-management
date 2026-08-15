@@ -27,7 +27,25 @@
       "previous_week": "Previous week",
       "next_week": "Next week",
       "pick_day": "Pick a day",
-      "not_declared": "No hours declared"
+      "off": {
+        "non_working_day": "Off — not a working day",
+        "holiday": "Off — public holiday",
+        "holiday_named": "Off — {{name}}",
+        "away": "Away",
+        "undeclared": "No hours declared",
+        "set_hours": "Set your hours"
+      },
+      "loading": "Loading the team's hours",
+      "legend": {
+        "working_label": "Working hours",
+        "core_label": "Core hours — interruptions welcome",
+        "working": "Working {{hours}}",
+        "core": "Core {{hours}}"
+      },
+      "today": "Today",
+      "coverage": {
+        "now": "Right now — {{reachable}} of {{total}} reachable, {{core}} in core hours"
+      }
     },
     "slot_finder": {
       "title": "Find a time everyone is free",
@@ -47,7 +65,16 @@
       "member": "Member",
       "events": "Team events",
       "still_working": "still working",
-      "confirm_cancel": "Cancel this {{name}}? There is no undo."
+      "confirm_cancel": "Cancel this {{name}}? There is no undo.",
+      "cell": "{{name}}, {{date}}, {{part}}, {{status}}",
+      "half_day": "half day",
+      "full_day": "full day",
+      "status": {
+        "pending": "awaiting approval",
+        "approved": "approved",
+        "rejected": "rejected",
+        "cancelled": "cancelled"
+      }
     },
     "form": {
       "type": "Type",

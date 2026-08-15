@@ -9,6 +9,7 @@ import { observer } from "mobx-react";
 import { Plus, Star, Trash2 } from "lucide-react";
 import { useParams } from "react-router";
 import { useTranslation } from "@plane/i18n";
+import { FOCUS_RING } from "../ui";
 import type { TCalendarDayKind } from "@plane/types";
 import { useAvailability } from "@/hooks/store/use-availability";
 
@@ -68,14 +69,15 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
             <button
               type="button"
               onClick={() => setOpen(open === calendar.id ? null : calendar.id)}
-              className="text-13 font-medium text-primary"
+              aria-expanded={open === calendar.id}
+              className={`rounded text-13 font-medium text-primary ${FOCUS_RING}`}
             >
               {calendar.name}
             </button>
             <span className="text-12 text-tertiary">{calendar.timezone}</span>
 
             {calendar.is_default ? (
-              <span className="text-accent-strong inline-flex items-center gap-1 text-11">
+              <span className="inline-flex items-center gap-1 text-11 text-accent-primary">
                 <Star className="size-3" />
                 {t("team_calendar.settings.default")}
               </span>
@@ -98,9 +100,11 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                   type="button"
                   disabled={!canEdit}
                   onClick={() => toggleWeekday(calendar.id, calendar.working_weekdays, weekday)}
-                  className={`rounded px-1.5 py-0.5 text-11 ${
+                  // Which weekdays are worked was carried by background colour alone.
+                  aria-pressed={calendar.working_weekdays.includes(weekday)}
+                  className={`min-h-6 rounded px-2 py-1 text-11 ${FOCUS_RING} ${
                     calendar.working_weekdays.includes(weekday)
-                      ? "bg-accent-strong text-white"
+                      ? "bg-accent-primary text-on-color"
                       : "bg-surface-2 text-tertiary"
                   } disabled:opacity-60`}
                 >
@@ -184,7 +188,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                   <button
                     type="button"
                     onClick={() => void submitDay(calendar.id)}
-                    className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white"
+                    className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
                   >
                     {t("team_calendar.settings.add_day")}
                   </button>
@@ -220,7 +224,7 @@ export const CalendarSettings = observer(function CalendarSettings({ canEdit }: 
                 setDraft({ name: "", timezone: "Asia/Taipei" });
                 setCreating(false);
               }}
-              className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white"
+              className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
             >
               {t("team_calendar.settings.create")}
             </button>

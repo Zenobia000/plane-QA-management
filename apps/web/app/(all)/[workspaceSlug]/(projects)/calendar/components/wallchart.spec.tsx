@@ -102,11 +102,25 @@ describe("Wallchart", () => {
     expect(half).toContain("polygon");
   });
 
-  it("fades a request nobody has decided yet", () => {
+  it("marks a request nobody has decided yet", () => {
     // An approved absence and a requested one are different promises. Drawn identically,
     // the wallchart would report plans as facts.
-    expect(render({ leaves: [leave({ status: "pending" })] })).toContain("opacity:0.45");
-    expect(render({ leaves: [leave({ status: "approved" })] })).not.toContain("opacity:0.45");
+    //
+    // A dashed outline rather than the 45% opacity this used to assert: opacity is
+    // invisible next to a pale leave-type colour, and says nothing at all in greyscale or
+    // to a screen reader. The outline is a second channel; the label below is a third.
+    expect(render({ leaves: [leave({ status: "pending" })] })).toContain("dashed");
+    expect(render({ leaves: [leave({ status: "approved" })] })).not.toContain("dashed");
+  });
+
+  it("spells out what a cell means, instead of leaving it as an unnamed button", () => {
+    // Every cell was a `<button>` with no text content, so a screen reader announced
+    // "button" thirty-one times per row. Colour carried the leave type, opacity carried the
+    // status and a clip-path carried the half day -- three encodings, none of them readable.
+    const markup = render({ leaves: [leave({ status: "pending" })] });
+
+    expect(markup).toContain("aria-label");
+    expect(markup).toContain("team_calendar.wallchart.cell");
   });
 
   it("spans a range across every day it covers", () => {

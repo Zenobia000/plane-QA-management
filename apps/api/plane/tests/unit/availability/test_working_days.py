@@ -14,10 +14,13 @@ from datetime import date
 import pytest
 
 from plane.availability import working_days
+from plane.availability.calendars import DayOverride
 from plane.db.models import CalendarDayKind, WorkCalendar
 
-HOLIDAY = CalendarDayKind.HOLIDAY
-MAKEUP = CalendarDayKind.MAKEUP_WORKDAY
+# `calendar_overrides` hands `working_days` a record rather than a bare kind, because the
+# schedule also has to say *which* holiday an empty row is. These build the same shape.
+HOLIDAY = DayOverride(kind=CalendarDayKind.HOLIDAY, name="Public holiday")
+MAKEUP = DayOverride(kind=CalendarDayKind.MAKEUP_WORKDAY, name="Make-up workday")
 
 
 def calendar(weekdays=None):

@@ -52,7 +52,7 @@ function Page() {
 <div className="bg-canvas p-4 rounded-md">{/* Card content */}</div>;
 ```
 
-### 2. Surface (`bg-surface-1`, `bg-surface-2`, `bg-surface-3`)
+### 2. Surface (`bg-surface-1`, `bg-surface-2`)
 
 **What it is**: Top-level containers that sit directly on the canvas. Surfaces never overlap each other - they are siblings in the layout hierarchy.
 
@@ -67,7 +67,12 @@ function Page() {
 
 - `bg-surface-1`: Primary surface (most common)
 - `bg-surface-2`: Secondary surface (for variation)
-- `bg-surface-3`: Tertiary surface (rare, for special cases)
+
+> There is no `bg-surface-3`. This document described one for long enough that two features
+> shipped it — the project progress bar and the team calendar's chip hover — and Tailwind
+> emitted nothing for either, so both rendered as if the class were absent. Reach for
+> `bg-layer-1` when you need a third step; `pnpm check:tokens` now fails on names that have
+> no variable behind them.
 
 **Rules**:
 
@@ -152,7 +157,8 @@ function Page() {
 
 - `bg-surface-1` → use `bg-layer-1` for nested elements
 - `bg-surface-2` → use `bg-layer-2` for nested elements
-- `bg-surface-3` → use `bg-layer-3` for nested elements
+
+`bg-layer-3` exists and is reachable; the surface it would pair with does not.
 
 **Rare Exception - Visual Separation**:
 

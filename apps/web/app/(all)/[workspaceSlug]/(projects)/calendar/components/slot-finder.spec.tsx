@@ -16,8 +16,16 @@ import { SlotFinder } from "./slot-finder";
 const DAYS = ["2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06", "2026-08-07", "2026-08-08", "2026-08-09"];
 
 const members: TMemberSchedule[] = [
-  { member_id: "ana", timezone: "Asia/Taipei", calendar_id: "cal-tw", hours_per_day: 8, working: [], core: [] },
-  { member_id: "bob", timezone: "Europe/Berlin", calendar_id: null, hours_per_day: 0, working: [], core: [] },
+  {
+    member_id: "ana",
+    timezone: "Asia/Taipei",
+    calendar_id: "cal-tw",
+    hours_per_day: 8,
+    working: [],
+    core: [],
+    off: [],
+  },
+  { member_id: "bob", timezone: "Europe/Berlin", calendar_id: null, hours_per_day: 0, working: [], core: [], off: [] },
 ];
 
 /** The window the backend contract test also asserts: 07:00-10:00 UTC on 2026-08-03. */
@@ -85,5 +93,19 @@ describe("SlotFinder", () => {
 
     expect(markup).toContain("Ana");
     expect(markup).toContain("Bob");
+  });
+});
+
+describe("SlotFinder accessibility", () => {
+  it("makes the member selection audible, not just coloured", () => {
+    // A multi-select whose only "on" signal was a background colour, so a screen-reader user
+    // could not tell who was in the search.
+    const markup = render(null);
+
+    expect(markup).toContain("aria-pressed");
+  });
+
+  it("gives keyboard focus something visible to land on", () => {
+    expect(render(null)).toContain("focus-visible:ring-2");
   });
 });

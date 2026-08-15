@@ -27,7 +27,25 @@
       "previous_week": "Previous week",
       "next_week": "Next week",
       "pick_day": "Pick a day",
-      "not_declared": "No hours declared"
+      "off": {
+        "non_working_day": "休み — 勤務日ではありません",
+        "holiday": "休み — 祝日",
+        "holiday_named": "休み — {{name}}",
+        "away": "不在",
+        "undeclared": "勤務時間が未申告です",
+        "set_hours": "勤務時間を設定"
+      },
+      "loading": "チームの勤務時間を読み込んでいます",
+      "legend": {
+        "working_label": "勤務時間",
+        "core_label": "コアタイム — 声をかけてOK",
+        "working": "勤務 {{hours}}",
+        "core": "コア {{hours}}"
+      },
+      "today": "今日",
+      "coverage": {
+        "now": "現在 — {{total}} 人中 {{reachable}} 人が連絡可能、{{core}} 人がコアタイム"
+      }
     },
     "slot_finder": {
       "title": "Find a time everyone is free",
@@ -47,7 +65,16 @@
       "member": "Member",
       "events": "Team events",
       "still_working": "still working",
-      "confirm_cancel": "Cancel this {{name}}? There is no undo."
+      "confirm_cancel": "Cancel this {{name}}? There is no undo.",
+      "cell": "{{name}}、{{date}}、{{part}}、{{status}}",
+      "half_day": "半日",
+      "full_day": "終日",
+      "status": {
+        "pending": "承認待ち",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "cancelled": "取消済み"
+      }
     },
     "form": {
       "type": "Type",

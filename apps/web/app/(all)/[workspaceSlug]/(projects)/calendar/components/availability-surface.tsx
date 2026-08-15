@@ -52,7 +52,7 @@ export const AvailabilitySurface = observer(function AvailabilitySurface({ tab, 
     return (
       <section className="flex flex-1 flex-col items-center justify-center gap-3 py-16 text-center">
         <Icon className="size-8 text-tertiary" aria-hidden />
-        <h2 className="text-15 font-medium text-primary">{t(`team_calendar.empty.${tab}.title`)}</h2>
+        <h2 className="text-16 font-medium text-primary">{t(`team_calendar.empty.${tab}.title`)}</h2>
         <p className="max-w-md text-13 text-secondary">{t(`team_calendar.empty.${tab}.description`)}</p>
       </section>
     );

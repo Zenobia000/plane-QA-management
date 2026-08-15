@@ -171,6 +171,47 @@ describe("weekOf", () => {
   it("treats Monday as the first day, not Sunday", () => {
     expect(weekOf(new Date("2026-08-03T12:00:00Z"), "UTC")[0]).toBe("2026-08-03");
   });
+
+  // The cases above are UTC and Asia/Taipei, neither of which observes daylight saving, so
+  // they could not see the defect these pin: counting the week in fixed 86,400,000 ms steps
+  // from local midnight. Where the transition lands *at* midnight the step stays inside the
+  // same local date, and the seventh slot repeats the sixth instead of holding Sunday.
+  describe("in a zone whose daylight-saving change lands at midnight", () => {
+    // Chile moves at 24:00 local. Every April week of the transition lost 04-05.
+    it("still returns seven distinct days", () => {
+      const days = weekOf(new Date("2026-04-01T12:00:00Z"), "America/Santiago");
+
+      expect(days).toHaveLength(7);
+      expect(new Set(days).size).toBe(7);
+      expect(days).toEqual([
+        "2026-03-30",
+        "2026-03-31",
+        "2026-04-01",
+        "2026-04-02",
+        "2026-04-03",
+        "2026-04-04",
+        "2026-04-05",
+      ]);
+    });
+
+    // Every pair here was confirmed to produce six distinct days under the old
+    // implementation, so each case fails without the fix rather than merely passing twice.
+    it.each([
+      ["America/Santiago", "2026-04-01"],
+      ["America/Asuncion", "2024-03-20"],
+      ["Africa/Cairo", "2024-10-30"],
+      ["Asia/Tehran", "2021-09-20"],
+      ["Asia/Gaza", "2020-10-19"],
+    ])("keeps Sunday reachable in %s around %s", (timeZone, anchor) => {
+      const days = weekOf(new Date(`${anchor}T12:00:00Z`), timeZone);
+
+      // Sunday is the day that used to be dropped -- the seventh slot held a repeat of the
+      // sixth, so `days[6]` silently narrowed the fetched range to six days.
+      expect(new Set(days).size).toBe(7);
+      expect(days[6]).not.toBe(days[5]);
+      expect(addDays(days[0], 6)).toBe(days[6]);
+    });
+  });
 });
 
 describe("addDays", () => {

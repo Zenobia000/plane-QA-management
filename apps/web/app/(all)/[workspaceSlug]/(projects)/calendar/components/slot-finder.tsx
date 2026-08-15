@@ -13,6 +13,7 @@ import type { TAvailabilityWindow, TMemberSchedule } from "@plane/types";
 import { useAvailability } from "@/hooks/store/use-availability";
 import { useMember } from "@/hooks/store/use-member";
 import { clockInZone, dateInZone } from "../helpers";
+import { FOCUS_RING } from "../ui";
 
 const DURATIONS = [30, 60, 90, 120];
 
@@ -76,10 +77,14 @@ export const SlotFinder = observer(function SlotFinder({ days, zone, members }: 
             key={entry.member_id}
             type="button"
             onClick={() => toggle(entry.member_id)}
-            className={`rounded-full px-2.5 py-1 text-12 ${
+            // A multi-select whose only "on" signal was a background colour. `aria-pressed`
+            // is what makes the selection audible, and it is the difference between a
+            // screen-reader user knowing who is in the search and guessing.
+            aria-pressed={selected.includes(entry.member_id)}
+            className={`min-h-6 rounded-full px-2.5 py-1.5 text-12 ${FOCUS_RING} ${
               selected.includes(entry.member_id)
-                ? "bg-accent-strong text-white"
-                : "hover:bg-surface-3 bg-surface-2 text-secondary"
+                ? "bg-accent-primary text-on-color"
+                : "bg-surface-2 text-secondary hover:bg-layer-1"
             }`}
           >
             {name(entry.member_id)}
@@ -106,7 +111,7 @@ export const SlotFinder = observer(function SlotFinder({ days, zone, members }: 
           type="button"
           onClick={search}
           disabled={selected.length === 0 || searching}
-          className="bg-accent-strong flex items-center gap-1.5 rounded px-3 py-1.5 text-13 text-white disabled:opacity-50"
+          className="flex items-center gap-1.5 rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color disabled:opacity-50"
         >
           <Search className="size-3.5" />
           {t("team_calendar.slot_finder.search")}

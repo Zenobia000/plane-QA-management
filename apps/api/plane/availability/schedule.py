@@ -19,7 +19,7 @@ from datetime import date, datetime, timedelta
 
 import pytz
 
-from plane.db.models import MemberWorkProfile, WorkspaceMember
+from plane.db.models import CalendarDayKind, MemberWorkProfile, WorkspaceMember
 
 from .absence import Halves, member_occupancy
 
@@ -48,6 +48,20 @@ class Window:
         return int((self.end - self.start).total_seconds() // 60)
 
 
+@dataclass(frozen=True)
+class OffDay:
+    """A date with no working window, and why.
+
+    `label` is populated only for `holiday`, where the calendar row already carries a name.
+    The other reasons have nothing to name -- a Saturday is not called anything -- and an
+    empty string is the honest answer rather than a repeated echo of the reason.
+    """
+
+    date: date
+    reason: str  # non_working_day | holiday | away | undeclared
+    label: str = ""
+
+
 @dataclass
 class MemberSchedule:
     member_id: str
@@ -56,6 +70,9 @@ class MemberSchedule:
     hours_per_day: float
     working: list[Window]
     core: list[Window]
+    # Every date in the requested range that has no window in `working`, with the reason.
+    # See `_off_days`: the client should never have to infer why a row is empty.
+    off: list[OffDay]
 
 
 def _localise(tz, day, clock) -> datetime:
@@ -85,6 +102,41 @@ def _remaining(taken: Halves, start_clock, end_clock):
     if taken.afternoon:
         return (start_clock, midpoint)
     return (start_clock, end_clock)
+
+
+def _off_days(*, start, end, scheduled, overrides, away, declared, work_start, work_end):
+    """Why each date in range carries no working window.
+
+    Every empty date gets a reason, which is the point. The week view used to print "No
+    hours declared" whenever the working list was empty, and the list is emptied for four
+    unrelated causes -- the weekday is not a working one, the calendar calls it a holiday,
+    approved leave consumed the whole day, or the member genuinely never declared. Three of
+    those four are not the member's omission, and on a Saturday the message libelled the
+    entire workspace at once.
+
+    Total by construction: a date is either in `working`, or it is here with a reason. That
+    leaves the client nothing to infer and no fifth case to get wrong.
+
+    Absence is reported as `away` without naming the leave type. `member_occupancy` unions
+    leave and team-event halves into one bucket, so on a day claimed by both there is no
+    single correct name to print, and a guess on a screen people plan around is worse than a
+    plain word. The wallchart carries that detail already.
+    """
+    reasons: list[OffDay] = []
+    current = start
+    while current <= end:
+        if not declared:
+            reasons.append(OffDay(date=current, reason="undeclared"))
+        elif current not in scheduled:
+            override = overrides.get(current)
+            if override is not None and override.kind == CalendarDayKind.HOLIDAY:
+                reasons.append(OffDay(date=current, reason="holiday", label=override.name))
+            else:
+                reasons.append(OffDay(date=current, reason="non_working_day"))
+        elif _remaining(away.get(current, Halves()), work_start, work_end) is None:
+            reasons.append(OffDay(date=current, reason="away"))
+        current += timedelta(days=1)
+    return reasons
 
 
 def member_schedule(
@@ -120,8 +172,10 @@ def member_schedule(
 
     working: list[Window] = []
     core: list[Window] = []
+    scheduled = set(working_days(calendar, start, end, overrides))
+
     if work_start and work_end:
-        for day in working_days(calendar, start, end, overrides):
+        for day in sorted(scheduled):
             remaining = _remaining(away.get(day, Halves()), work_start, work_end)
             if remaining is None:
                 continue
@@ -142,6 +196,16 @@ def member_schedule(
         hours_per_day=float(profile.hours_per_day) if profile else 0.0,
         working=working,
         core=core,
+        off=_off_days(
+            start=start,
+            end=end,
+            scheduled=scheduled,
+            overrides=overrides,
+            away=away,
+            declared=bool(work_start and work_end),
+            work_start=work_start,
+            work_end=work_end,
+        ),
     )
 
 

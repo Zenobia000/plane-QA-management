@@ -140,7 +140,7 @@ export const LeaveTypeSettings = observer(function LeaveTypeSettings({ canEdit }
                 setDraft({ name: "", colour: "#6B7280", consumes_capacity: true, requires_approval: true });
                 setCreating(false);
               }}
-              className="bg-accent-strong rounded px-3 py-1.5 text-13 text-white"
+              className="rounded bg-accent-primary px-3 py-1.5 text-13 text-on-color"
             >
               {t("team_calendar.settings.create")}
             </button>

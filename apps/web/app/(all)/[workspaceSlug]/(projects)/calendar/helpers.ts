@@ -152,12 +152,18 @@ export const weekOf = (anchor: Date, timeZone: string): string[] => {
       )
   );
 
-  const days: string[] = [];
-  for (let offset = 0; offset < 7; offset += 1) {
-    const shift = offset - (isoWeekday - 1);
-    days.push(dateInZone(new Date(midnight.getTime() + shift * DAY_MS), timeZone));
-  }
-  return days;
+  // Walked as calendar dates, not as 24-hour jumps from `midnight`. A day is not always
+  // 86,400,000 ms long: where a zone's daylight-saving change lands *at* midnight, adding a
+  // fixed day to local midnight lands back inside the same local date, and `dateInZone`
+  // returns a date already in the array -- seven entries, six distinct, and the one lost is
+  // always Sunday. That broke 28 weeks across Santiago, Asuncion, Cairo, Tehran, Gaza,
+  // Hebron, Amman, Damascus and Havana in a 2021-2027 sweep, and it broke them twice over:
+  // `fetchSchedule(days[0], days[6])` then asks for a six-day range, so Sunday is never
+  // fetched, and the duplicate `key` makes React reconcile two chips into one, so Sunday
+  // cannot be selected either. `addDays` is UTC calendar arithmetic and has no offset to get
+  // wrong; the zone is needed to decide *which* week, not to count the days inside it.
+  const monday = addDays(anchorDate, -(isoWeekday - 1));
+  return Array.from({ length: 7 }, (_, offset) => addDays(monday, offset));
 };
 
 export const addDays = (isoDate: string, days: number): string => {

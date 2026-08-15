@@ -27,7 +27,25 @@
       "previous_week": "上一週",
       "next_week": "下一週",
       "pick_day": "選擇日期",
-      "not_declared": "尚未設定時段"
+      "off": {
+        "non_working_day": "休假日 — 非工作日",
+        "holiday": "休假日 — 國定假日",
+        "holiday_named": "休假日 — {{name}}",
+        "away": "請假中",
+        "undeclared": "尚未宣告工時",
+        "set_hours": "設定你的工時"
+      },
+      "loading": "正在載入團隊工時",
+      "legend": {
+        "working_label": "工作時間",
+        "core_label": "核心時間 — 可以打擾",
+        "working": "工作時間 {{hours}}",
+        "core": "核心時間 {{hours}}"
+      },
+      "today": "今天",
+      "coverage": {
+        "now": "現在 — {{total}} 人中有 {{reachable}} 人找得到，{{core}} 人在核心時間"
+      }
     },
     "slot_finder": {
       "title": "找出大家都有空的時間",
@@ -47,7 +65,16 @@
       "member": "成員",
       "events": "團隊事件",
       "still_working": "仍在工作",
-      "confirm_cancel": "確定取消這筆{{name}}?無法復原。"
+      "confirm_cancel": "確定取消這筆{{name}}?無法復原。",
+      "cell": "{{name}}，{{date}}，{{part}}，{{status}}",
+      "half_day": "半天",
+      "full_day": "整天",
+      "status": {
+        "pending": "待核准",
+        "approved": "已核准",
+        "rejected": "已駁回",
+        "cancelled": "已取消"
+      }
     },
     "form": {
       "type": "假別",

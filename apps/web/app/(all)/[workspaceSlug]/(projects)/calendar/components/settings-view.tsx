@@ -46,7 +46,7 @@ export const SettingsView = observer(function SettingsView() {
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-15 font-medium text-primary">{t("team_calendar.settings.calendars")}</h2>
+          <h2 className="text-16 font-medium text-primary">{t("team_calendar.settings.calendars")}</h2>
           <p className="text-12 text-secondary">{t("team_calendar.settings.calendars_hint")}</p>
         </div>
         <CalendarSettings canEdit={isAdmin} />
@@ -54,7 +54,7 @@ export const SettingsView = observer(function SettingsView() {
 
       <section className="flex flex-col gap-3">
         <div>
-          <h2 className="text-15 font-medium text-primary">{t("team_calendar.settings.leave_types")}</h2>
+          <h2 className="text-16 font-medium text-primary">{t("team_calendar.settings.leave_types")}</h2>
           <p className="text-12 text-secondary">{t("team_calendar.settings.leave_types_hint")}</p>
         </div>
         <LeaveTypeSettings canEdit={isAdmin} />

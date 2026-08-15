@@ -45,6 +45,24 @@ export type TAvailabilityWindow = {
   minutes: number;
 };
 
+/**
+ * Why a date carries no working window.
+ *
+ * Four reasons, because the server empties `working` for four unrelated causes and only one
+ * of them is the member's omission. Collapsing them into "no hours declared" told a planner
+ * that a colleague on approved leave had ignored onboarding, and on a Saturday it said that
+ * about everybody at once.
+ */
+export type TOffDayReason = "non_working_day" | "holiday" | "away" | "undeclared";
+
+export type TOffDay = {
+  /** ISO date, in the member's own zone -- the zone the working windows were built in. */
+  date: string;
+  reason: TOffDayReason;
+  /** The calendar row's name, populated for `holiday` only. Empty otherwise. */
+  label: string;
+};
+
 export type TMemberSchedule = {
   member_id: string;
   timezone: string;
@@ -53,6 +71,13 @@ export type TMemberSchedule = {
   working: TAvailabilityWindow[];
   /** Narrower than `working`, and only where the member committed to one. */
   core: TAvailabilityWindow[];
+  /**
+   * Every requested date with no window in `working`, with its reason.
+   *
+   * Total against the requested range: a date is either in `working` or here. Nothing is
+   * left for the client to infer, which is what stopped the week view from guessing.
+   */
+  off: TOffDay[];
 };
 
 export type TAvailabilitySchedule = {

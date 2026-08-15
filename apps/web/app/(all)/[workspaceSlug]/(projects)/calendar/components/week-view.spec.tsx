@@ -164,6 +164,46 @@ describe("WeekView", () => {
     expect(render([taipei], true)).toContain("team_calendar.slot_finder.title");
   });
 
+  describe("readable without colour", () => {
+    // The feature's central distinction -- "at work" versus "you may interrupt me" -- was
+    // two tints of one hue, 20px tall, with no legend and no text. In greyscale, at 8%
+    // deuteranopia prevalence, or through a screen reader, the card said nothing.
+
+    it("carries core hours in texture as well as in value", () => {
+      const markup = render([taipei]);
+
+      // A repeating gradient over the fill, so the meaning survives losing the hue.
+      expect(markup).toContain("repeating-linear-gradient");
+    });
+
+    it("states what the two fills mean on the card that uses them", () => {
+      const markup = render([taipei]);
+
+      expect(markup).toContain("team_calendar.schedule.legend.working_label");
+      expect(markup).toContain("team_calendar.schedule.legend.core_label");
+    });
+
+    it("gives every row a spoken label instead of leaving the bars unnamed", () => {
+      const markup = render([taipei]);
+
+      expect(markup).toContain('role="img"');
+      expect(markup).toContain("team_calendar.schedule.legend.working");
+    });
+
+    it("says which day is showing, rather than only colouring it", () => {
+      const markup = render([taipei]);
+
+      expect(markup).toContain('aria-current="date"');
+      // One selected day, not seven.
+      expect(markup.match(/aria-current="date"/g)?.length).toBe(1);
+    });
+
+    it("gives keyboard focus something visible to land on", () => {
+      // The whole feature shipped with no focus-visible, focus:, ring-* or outline-* at all.
+      expect(render([taipei])).toContain("focus-visible:ring-2");
+    });
+  });
+
   it("draws core hours as their own bar, not merged into the working bar", () => {
     // "I am at work" and "you may interrupt me" are different claims; one bar for both is
     // how the calendar stops being trusted.

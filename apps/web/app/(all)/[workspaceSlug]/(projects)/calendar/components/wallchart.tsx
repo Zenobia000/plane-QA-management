@@ -13,6 +13,7 @@ import type { TMemberLeave, TTeamEvent } from "@plane/types";
 import { useAvailability } from "@/hooks/store/use-availability";
 import { useMember } from "@/hooks/store/use-member";
 import { browserZone, dateInZone, monthGrid, shiftMonth, spanCovers } from "../helpers";
+import { FOCUS_RING } from "../ui";
 import { ApprovalQueue } from "./approval-queue";
 import { LeaveForm } from "./leave-form";
 
@@ -130,7 +131,19 @@ export const Wallchart = observer(function Wallchart() {
                         {cell && (
                           <button
                             type="button"
-                            title={`${cell.name}${cell.half ? " (½)" : ""}`}
+                            // The button had no text content at all, so it announced as
+                            // "button" -- thirty-one times per row -- with `title` as its
+                            // only name, which several screen-reader and browser pairings
+                            // never read. Every fact the cell encodes in colour or shape is
+                            // spelled out here instead.
+                            aria-label={t("team_calendar.wallchart.cell", {
+                              name: cell.name,
+                              date: day,
+                              status: t(`team_calendar.wallchart.status.${cell.leave.status}`),
+                              part: cell.half
+                                ? t("team_calendar.wallchart.half_day")
+                                : t("team_calendar.wallchart.full_day"),
+                            })}
                             // Confirmed, because a block is the only thing in the grid that
                             // looks clickable and cancelling has no undo -- the API offers
                             // cancel/approve/reject and nothing that restores.
@@ -139,13 +152,21 @@ export const Wallchart = observer(function Wallchart() {
                                 void cancelLeave(slug, cell.leave.id);
                               }
                             }}
-                            className="block h-4 w-full rounded-sm"
+                            // 24px tall rather than 16: this is the smallest destructive
+                            // target in the product, and WCAG 2.2 SC 2.5.8 puts the floor at
+                            // 24x24. A mis-tap here cancels somebody's holiday.
+                            className={`block h-6 w-full rounded-sm ${FOCUS_RING}`}
                             style={{
                               backgroundColor: cell.colour,
                               // A half day is drawn as half a block. Same information as a
                               // separate glyph, but it reads at a glance from across a row.
-                              opacity: cell.leave.status === "pending" ? 0.45 : 1,
                               clipPath: cell.half ? "polygon(0 0, 100% 0, 0 100%)" : undefined,
+                              // Pending is a dashed outline rather than 45% opacity. Opacity
+                              // is invisible next to a pale leave-type colour and says
+                              // nothing in greyscale; a border is a second channel.
+                              ...(cell.leave.status === "pending"
+                                ? { outline: "1px dashed currentColor", outlineOffset: "-2px" }
+                                : {}),
                             }}
                           />
                         )}

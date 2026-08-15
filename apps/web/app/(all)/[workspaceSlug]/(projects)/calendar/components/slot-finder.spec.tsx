@@ -95,3 +95,17 @@ describe("SlotFinder", () => {
     expect(markup).toContain("Bob");
   });
 });
+
+describe("SlotFinder accessibility", () => {
+  it("makes the member selection audible, not just coloured", () => {
+    // A multi-select whose only "on" signal was a background colour, so a screen-reader user
+    // could not tell who was in the search.
+    const markup = render(null);
+
+    expect(markup).toContain("aria-pressed");
+  });
+
+  it("gives keyboard focus something visible to land on", () => {
+    expect(render(null)).toContain("focus-visible:ring-2");
+  });
+});

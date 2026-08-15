@@ -34,6 +34,13 @@
         "away": "请假中",
         "undeclared": "尚未声明工时",
         "set_hours": "设置你的工时"
+      },
+      "loading": "正在加载团队工时",
+      "legend": {
+        "working_label": "工作时间",
+        "core_label": "核心时间 — 可以打扰",
+        "working": "工作时间 {{hours}}",
+        "core": "核心时间 {{hours}}"
       }
     },
     "slot_finder": {
@@ -54,7 +61,16 @@
       "member": "Member",
       "events": "Team events",
       "still_working": "still working",
-      "confirm_cancel": "Cancel this {{name}}? There is no undo."
+      "confirm_cancel": "Cancel this {{name}}? There is no undo.",
+      "cell": "{{name}}，{{date}}，{{part}}，{{status}}",
+      "half_day": "半天",
+      "full_day": "整天",
+      "status": {
+        "pending": "待批准",
+        "approved": "已批准",
+        "rejected": "已驳回",
+        "cancelled": "已取消"
+      }
     },
     "form": {
       "type": "Type",

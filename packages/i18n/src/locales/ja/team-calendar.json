@@ -34,6 +34,13 @@
         "away": "不在",
         "undeclared": "勤務時間が未申告です",
         "set_hours": "勤務時間を設定"
+      },
+      "loading": "チームの勤務時間を読み込んでいます",
+      "legend": {
+        "working_label": "勤務時間",
+        "core_label": "コアタイム — 声をかけてOK",
+        "working": "勤務 {{hours}}",
+        "core": "コア {{hours}}"
       }
     },
     "slot_finder": {
@@ -54,7 +61,16 @@
       "member": "Member",
       "events": "Team events",
       "still_working": "still working",
-      "confirm_cancel": "Cancel this {{name}}? There is no undo."
+      "confirm_cancel": "Cancel this {{name}}? There is no undo.",
+      "cell": "{{name}}、{{date}}、{{part}}、{{status}}",
+      "half_day": "半日",
+      "full_day": "終日",
+      "status": {
+        "pending": "承認待ち",
+        "approved": "承認済み",
+        "rejected": "却下",
+        "cancelled": "取消済み"
+      }
     },
     "form": {
       "type": "Type",

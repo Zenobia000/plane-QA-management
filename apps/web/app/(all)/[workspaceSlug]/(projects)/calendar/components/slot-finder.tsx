@@ -13,6 +13,7 @@ import type { TAvailabilityWindow, TMemberSchedule } from "@plane/types";
 import { useAvailability } from "@/hooks/store/use-availability";
 import { useMember } from "@/hooks/store/use-member";
 import { clockInZone, dateInZone } from "../helpers";
+import { FOCUS_RING } from "../ui";
 
 const DURATIONS = [30, 60, 90, 120];
 
@@ -76,7 +77,11 @@ export const SlotFinder = observer(function SlotFinder({ days, zone, members }: 
             key={entry.member_id}
             type="button"
             onClick={() => toggle(entry.member_id)}
-            className={`rounded-full px-2.5 py-1 text-12 ${
+            // A multi-select whose only "on" signal was a background colour. `aria-pressed`
+            // is what makes the selection audible, and it is the difference between a
+            // screen-reader user knowing who is in the search and guessing.
+            aria-pressed={selected.includes(entry.member_id)}
+            className={`min-h-6 rounded-full px-2.5 py-1.5 text-12 ${FOCUS_RING} ${
               selected.includes(entry.member_id)
                 ? "bg-accent-primary text-on-color"
                 : "bg-surface-2 text-secondary hover:bg-layer-1"

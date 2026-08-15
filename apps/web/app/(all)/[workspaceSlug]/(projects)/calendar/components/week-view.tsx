@@ -14,6 +14,7 @@ import { useAvailability } from "@/hooks/store/use-availability";
 import { useMember } from "@/hooks/store/use-member";
 import type { TBarPosition } from "../helpers";
 import { addDays, barPosition, browserZone, clockInZone, dateInZone, startOfDayInZone, weekOf } from "../helpers";
+import { CORE_HATCH, FOCUS_RING } from "../ui";
 import { SlotFinder } from "./slot-finder";
 
 const HOUR_TICKS = [0, 3, 6, 9, 12, 15, 18, 21];
@@ -26,6 +27,8 @@ type RowProps = {
   emphasis?: boolean;
   /** Why this member has no window today, when they have none. */
   off?: TOffDay;
+  /** The viewer's zone, so the spoken label reads in the same clock as the axis. */
+  zone: string;
 };
 
 /** Keeps each bar tied to the window it came from, so rows key on data rather than index. */
@@ -61,9 +64,31 @@ const OffDayNote = ({ off }: { off: TOffDay }) => {
   );
 };
 
-const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off }: RowProps) => {
+const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off, zone }: RowProps) => {
+  const { t } = useTranslation();
   const working = placed(entry.working, dayStart);
   const core = placed(entry.core, dayStart);
+
+  /**
+   * The row, as a sentence.
+   *
+   * Every bar here is a bare positioned div, so a screen reader reached the end of this
+   * card having been told nothing at all -- the one thing the page exists to communicate
+   * was the one thing it did not say. `role="img"` collapses the bars into a single
+   * labelled graphic rather than announcing each fragment separately.
+   */
+  const spoken = (() => {
+    if (working.length === 0) {
+      return off
+        ? `${label} — ${off.reason === "holiday" && off.label ? off.label : t(`team_calendar.schedule.off.${off.reason}`)}`
+        : label;
+    }
+    const span = (list: typeof working) =>
+      list.map(({ window }) => `${clockInZone(window.start, zone)}–${clockInZone(window.end, zone)}`).join(", ");
+    const parts = [t("team_calendar.schedule.legend.working", { hours: span(working) })];
+    if (core.length > 0) parts.push(t("team_calendar.schedule.legend.core", { hours: span(core) }));
+    return `${label} — ${parts.join(". ")}`;
+  })();
 
   return (
     <div className="flex items-center gap-3 py-1.5">
@@ -71,7 +96,7 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off }: RowPro
         <div className={`truncate text-13 ${emphasis ? "font-medium text-primary" : "text-secondary"}`}>{label}</div>
         {sublabel && <div className="truncate text-11 text-tertiary">{sublabel}</div>}
       </div>
-      <div className="relative h-5 flex-1 rounded bg-surface-2">
+      <div className="relative h-5 flex-1 rounded bg-surface-2" role="img" aria-label={spoken}>
         {working.length === 0 && off && <OffDayNote off={off} />}
         {working.map(({ window, position }) => (
           <div
@@ -81,16 +106,41 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off }: RowPro
           />
         ))}
         {/* Drawn on top and darker: "I am at work" and "you may interrupt me" are two
-            different claims, and one colour for both is how a calendar stops being trusted. */}
+            different claims, and one colour for both is how a calendar stops being trusted.
+            The hatch is the redundant channel -- value alone fails in greyscale and for the
+            8% of men who cannot separate these two tints. */}
         {core.map(({ window, position }) => (
           <div
             key={`c-${window.start}`}
             className="absolute inset-y-0 rounded bg-accent-primary"
-            style={{ left: `${position.leftPercent}%`, width: `${position.widthPercent}%` }}
-            title="Core hours"
+            style={{ left: `${position.leftPercent}%`, width: `${position.widthPercent}%`, ...CORE_HATCH }}
           />
         ))}
       </div>
+    </div>
+  );
+};
+
+/**
+ * What the two fills mean, stated on the card that uses them.
+ *
+ * The definitions existed only in the slot finder's result headings, which appear after a
+ * search a first-time reader does not know to run. A legend on the thing being read is the
+ * cheapest fix for the recognition problem, and it doubles as the key for the hatch.
+ */
+const Legend = () => {
+  const { t } = useTranslation();
+
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-11 text-tertiary">
+      <span className="flex items-center gap-1.5">
+        <span className="h-2.5 w-4 rounded-sm bg-accent-subtle" />
+        {t("team_calendar.schedule.legend.working_label")}
+      </span>
+      <span className="flex items-center gap-1.5">
+        <span className="h-2.5 w-4 rounded-sm bg-accent-primary" style={CORE_HATCH} />
+        {t("team_calendar.schedule.legend.core_label")}
+      </span>
     </div>
   );
 };
@@ -149,7 +199,7 @@ export const WeekView = observer(function WeekView() {
           <button
             type="button"
             onClick={() => setAnchor(new Date(new Date(`${addDays(days[0], -7)}T12:00:00Z`)))}
-            className="rounded p-1 text-secondary hover:bg-surface-2"
+            className={`rounded p-1 text-secondary hover:bg-surface-2 ${FOCUS_RING}`}
             aria-label={t("team_calendar.schedule.previous_week")}
           >
             <ChevronLeft className="size-4" />
@@ -160,7 +210,7 @@ export const WeekView = observer(function WeekView() {
           <button
             type="button"
             onClick={() => setAnchor(new Date(new Date(`${addDays(days[0], 7)}T12:00:00Z`)))}
-            className="rounded p-1 text-secondary hover:bg-surface-2"
+            className={`rounded p-1 text-secondary hover:bg-surface-2 ${FOCUS_RING}`}
             aria-label={t("team_calendar.schedule.next_week")}
           >
             <ChevronRight className="size-4" />
@@ -182,20 +232,24 @@ export const WeekView = observer(function WeekView() {
         </label>
       </header>
 
-      <nav className="flex flex-wrap gap-1" aria-label={t("team_calendar.schedule.pick_day")}>
+      {/* A group, not a `nav`: these buttons pick which day the chart draws, they do not
+          navigate anywhere. `aria-current` is what tells a screen reader which one is showing
+          -- before this, selection was carried by background colour and nothing else. */}
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t("team_calendar.schedule.pick_day")}>
         {days.map((value) => (
           <button
             key={value}
             type="button"
             onClick={() => setSelectedDay(value)}
-            className={`rounded px-2.5 py-1 text-12 ${
+            aria-current={value === activeDay ? "date" : undefined}
+            className={`min-h-6 rounded px-2.5 py-1.5 text-12 ${FOCUS_RING} ${
               value === activeDay ? "bg-accent-primary text-on-color" : "bg-surface-2 text-secondary hover:bg-layer-1"
             }`}
           >
             {value.slice(5)}
           </button>
         ))}
-      </nav>
+      </div>
 
       <div className="rounded-lg border border-subtle p-3">
         <div className="flex items-center gap-3 pb-1">
@@ -214,7 +268,12 @@ export const WeekView = observer(function WeekView() {
         </div>
 
         {scheduleLoading && members.length === 0 ? (
-          <div className="h-24 animate-pulse rounded bg-surface-2" aria-busy="true" />
+          <div
+            className="h-24 animate-pulse rounded bg-surface-2 motion-reduce:animate-none"
+            role="status"
+            aria-busy="true"
+            aria-label={t("team_calendar.schedule.loading")}
+          />
         ) : (
           forDay.map((entry) => {
             const details = getUserDetails(entry.member_id);
@@ -231,10 +290,12 @@ export const WeekView = observer(function WeekView() {
                 entry={entry}
                 dayStart={dayStart}
                 off={entry.off}
+                zone={zone}
               />
             );
           })
         )}
+        <Legend />
       </div>
 
       {capability?.capabilities.overlap && <SlotFinder days={days} zone={zone} members={members} />}

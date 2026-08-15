@@ -41,6 +41,10 @@
         "core_label": "核心時間 — 可以打擾",
         "working": "工作時間 {{hours}}",
         "core": "核心時間 {{hours}}"
+      },
+      "today": "今天",
+      "coverage": {
+        "now": "現在 — {{total}} 人中有 {{reachable}} 人找得到，{{core}} 人在核心時間"
       }
     },
     "slot_finder": {

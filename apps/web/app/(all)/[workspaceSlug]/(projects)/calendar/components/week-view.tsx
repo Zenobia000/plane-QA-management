@@ -121,6 +121,33 @@ const ScheduleRow = ({ label, sublabel, entry, dayStart, emphasis, off, zone }: 
   );
 };
 
+/** Whether an instant falls inside any of a member's windows. */
+const covers = (windows: TAvailabilityWindow[], at: number) =>
+  windows.some((window) => new Date(window.start).getTime() <= at && at < new Date(window.end).getTime());
+
+/**
+ * How the team stands right now, in one line.
+ *
+ * The chart answers "when does this week overlap"; the question people open it with at 14:30
+ * on a Tuesday is "who can I reach in the next hour", and until now they had to derive it by
+ * eye from bars against a ruler across timezones. Every hospital ward board and fire-house
+ * status board is oriented around the present moment for the same reason.
+ *
+ * Derived entirely from windows already on screen -- no request, no new state, and it
+ * disappears on any day that is not today, where "right now" would be a lie.
+ */
+const CoverageNow = ({ members, at }: { members: Pick<TMemberSchedule, "working" | "core">[]; at: number }) => {
+  const { t } = useTranslation();
+  const reachable = members.filter((entry) => covers(entry.working, at)).length;
+  const inCore = members.filter((entry) => covers(entry.core, at)).length;
+
+  return (
+    <p className="text-12 text-secondary" role="status">
+      {t("team_calendar.schedule.coverage.now", { reachable, total: members.length, core: inCore })}
+    </p>
+  );
+};
+
 /**
  * What the two fills mean, stated on the card that uses them.
  *
@@ -158,11 +185,25 @@ export const WeekView = observer(function WeekView() {
   const [zone, setZone] = useState(browserZone);
   const [anchor, setAnchor] = useState(() => new Date());
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  // Re-read once a minute so the marker and the coverage line stay true on a tab somebody
+  // left open. A minute is the resolution the axis can show; anything finer redraws for
+  // nothing.
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
 
   const days = useMemo(() => weekOf(anchor, zone), [anchor, zone]);
   const day = selectedDay && days.includes(selectedDay) ? selectedDay : dateInZone(new Date(), zone);
   const activeDay = days.includes(day) ? day : days[0];
   const dayStart = useMemo(() => startOfDayInZone(activeDay, zone), [activeDay, zone]);
+  const today = dateInZone(new Date(now), zone);
+  const showingToday = activeDay === today;
+  // Where "now" sits on a 24-hour axis. Only meaningful on today's column -- drawn on any
+  // other day it would be a line claiming something false.
+  const nowPercent = ((now - dayStart.getTime()) / (24 * 60 * 60 * 1000)) * 100;
 
   useEffect(() => {
     if (slug) void fetchWorkspaceMembers(slug);
@@ -215,6 +256,18 @@ export const WeekView = observer(function WeekView() {
           >
             <ChevronRight className="size-4" />
           </button>
+          {!showingToday && (
+            <button
+              type="button"
+              onClick={() => {
+                setAnchor(new Date());
+                setSelectedDay(null);
+              }}
+              className={`ml-1 rounded px-2 py-1 text-12 text-accent-primary hover:bg-surface-2 ${FOCUS_RING}`}
+            >
+              {t("team_calendar.schedule.today")}
+            </button>
+          )}
         </div>
         <label className="flex items-center gap-2 text-13 text-secondary">
           {t("team_calendar.schedule.timezone")}
@@ -251,7 +304,20 @@ export const WeekView = observer(function WeekView() {
         ))}
       </div>
 
-      <div className="rounded-lg border border-subtle p-3">
+      {showingToday && members.length > 0 && <CoverageNow members={forDay} at={now} />}
+
+      <div className="relative rounded-lg border border-subtle p-3">
+        {showingToday && nowPercent >= 0 && nowPercent <= 100 && (
+          // Built from the same `w-40` gutter and `flex-1` track the rows use, rather than a
+          // calc() over the card's padding and gaps. A hand-summed offset is correct exactly
+          // until somebody changes the gutter, and then it is wrong silently.
+          <div className="pointer-events-none absolute inset-3 flex gap-3" aria-hidden="true">
+            <div className="w-40 shrink-0" />
+            <div className="relative flex-1">
+              <div className="absolute inset-y-0 w-px bg-accent-primary" style={{ left: `${nowPercent}%` }} />
+            </div>
+          </div>
+        )}
         <div className="flex items-center gap-3 pb-1">
           <div className="w-40 shrink-0" />
           <div className="relative h-4 flex-1">

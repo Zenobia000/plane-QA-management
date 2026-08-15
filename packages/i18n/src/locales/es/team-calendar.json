@@ -41,6 +41,10 @@
         "core_label": "Core hours — interruptions welcome",
         "working": "Working {{hours}}",
         "core": "Core {{hours}}"
+      },
+      "today": "Today",
+      "coverage": {
+        "now": "Right now — {{reachable}} of {{total}} reachable, {{core}} in core hours"
       }
     },
     "slot_finder": {

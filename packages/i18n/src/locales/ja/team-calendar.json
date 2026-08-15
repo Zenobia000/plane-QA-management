@@ -41,6 +41,10 @@
         "core_label": "コアタイム — 声をかけてOK",
         "working": "勤務 {{hours}}",
         "core": "コア {{hours}}"
+      },
+      "today": "今日",
+      "coverage": {
+        "now": "現在 — {{total}} 人中 {{reachable}} 人が連絡可能、{{core}} 人がコアタイム"
       }
     },
     "slot_finder": {

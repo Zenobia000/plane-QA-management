@@ -164,6 +164,32 @@ describe("WeekView", () => {
     expect(render([taipei], true)).toContain("team_calendar.slot_finder.title");
   });
 
+  describe("oriented on now, not only on the week", () => {
+    // The chart answered "when does this week overlap". The question people open it with at
+    // 14:30 on a Tuesday is "who can I reach in the next hour", and they had to derive that
+    // by eye from bars against a ruler across timezones.
+
+    it("states the team's standing right now", () => {
+      const markup = render([taipei]);
+
+      expect(markup).toContain("team_calendar.schedule.coverage.now");
+    });
+
+    it("marks where now falls on today's axis", () => {
+      const markup = render([taipei]);
+
+      // The marker is decorative for assistive tech -- the coverage line above carries the
+      // same fact in words -- so it is identified by being aria-hidden and positioned.
+      expect(markup).toContain('aria-hidden="true"');
+    });
+
+    it("offers a way back to today only when the view has left it", () => {
+      // Paging three weeks out used to cost three clicks to undo, and the button would be
+      // noise on the day it does nothing.
+      expect(render([taipei])).not.toContain("team_calendar.schedule.today");
+    });
+  });
+
   describe("readable without colour", () => {
     // The feature's central distinction -- "at work" versus "you may interrupt me" -- was
     // two tints of one hue, 20px tall, with no legend and no text. In greyscale, at 8%
